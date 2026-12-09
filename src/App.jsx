@@ -15,7 +15,7 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/shinestar" replace />} />
+        <Route path="/" element={<Shine/>} />
         <Route path="/login" element={<Login />} />
         <Route path="/shinestar" element={<Shine />} />
         <Route path="/faculty" element={<FacultyPage />} />

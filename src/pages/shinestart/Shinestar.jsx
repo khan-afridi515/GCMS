@@ -84,7 +84,7 @@ function Shinestar() {
 
   return (
     <main className="min-h-screen flex-1 bg-[#f7f5f0] px-[22px] py-[20px] font-sans text-[#101010] max-[640px]:px-4">
-      <h1 className="mb-[12px] mt-0 text-[24px] font-semibold leading-[1.2]">Shinestar</h1>
+      <h1 className="mb-[12px] mt-0 text-[24px] font-semibold leading-[1.2]">Shine Star</h1>
 
       <section className="mb-3 rounded-[9px] border border-[#eeece7] bg-white p-4">
         <h2 className="mb-[12px] mt-0 text-[14px] font-semibold">Add new</h2>
