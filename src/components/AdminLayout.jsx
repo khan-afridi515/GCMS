@@ -7,7 +7,7 @@ function AdminLayout({ children }) {
 
   return (
     <div className="relative flex min-h-screen">
-      <div className="hidden shrink-0 md:block">
+      <div className="hidden w-[210px] shrink-0 md:block">
         <Sidebar onNavigate={closeSidebar} />
       </div>
 

@@ -205,16 +205,7 @@ function Faculty() {
                     )}
                   </td>
                   <td className="px-2 py-[8px]">
-                    {/* <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        setSelectedFaculty(item)
-                      }}
-                      className="text-left font-medium text-[#096142] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
-                    > */}
                       {item.name}
-                    {/* </button> */}
                   </td>
                   <td className="px-2 py-[8px]">{item.designation}</td>
                   <td className="px-2 py-[8px]">{item.department}</td>

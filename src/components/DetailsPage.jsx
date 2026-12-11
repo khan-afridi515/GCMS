@@ -15,10 +15,6 @@ function formatValue(value) {
 
 function DetailsPage({ title, item, onBack, primaryField }) {
   const imageField = imageFields.find((field) => item[field])
-
-  console.log("item data", item);
-
-  console.log("imagefield exist", imageField);
   const headingField =
     primaryField ||
     ['name', 'title', 'day', 'sport'].find((field) => item[field])

@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Login from './pages/Login'
 import ComingSoonPage from './pages/coming-soon/ComingSoonPage'
 import DepartmentsPage from './pages/departments/DepartmentsPage'
@@ -10,12 +10,14 @@ import SportsAchievementsPage from './pages/sports-achievements/SportsAchievemen
 import FacilitiesPage from './pages/facilities/FacilitiesPage'
 import TrainingSchedulePage from './pages/training-schedule/TrainingSchedulePage'
 import GalleryPage from './pages/gallery/GalleryPage'
+import DashboardPage from './pages/dashboard/DashboardPage'
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Shine/>} />
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/shinestar" element={<Shine />} />
         <Route path="/faculty" element={<FacultyPage />} />

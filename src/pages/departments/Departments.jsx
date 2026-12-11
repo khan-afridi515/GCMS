@@ -149,7 +149,7 @@ function Departments() {
                   <td className="px-2 py-[9px]">{department.description}</td>
                   <td
                     className="px-2 py-[9px]"
-                    // onClick={(event) => event.stopPropagation()}
+                    onClick={(event) => event.stopPropagation()}
                   >
                     <div className="flex gap-1">
                       <button

@@ -1,7 +1,8 @@
 import { NavLink } from 'react-router-dom'
 
 const menuItems = [
-  { label: 'Shine Star', to: '/' },
+  { label: 'Dashboard', to: '/' },
+  { label: 'Shine Star', to: '/shinestar' },
   { label: 'Faculty', to: '/faculty' },
   { label: 'Departments', to: '/departments' },
   { label: 'Programs', to: '/programs' },
@@ -14,10 +15,9 @@ const menuItems = [
 
 function Sidebar({ onNavigate }) {
   return (
-    <aside className="min-h-screen w-[210px] shrink-0 bg-[#096142] px-[10px] py-[18px] font-sans text-white max-md:px-[3px]">
-      <h2 className="mb-[22px] ml-[8px] mt-0 text-md font-bold max-md:ml-[3px]">GCMS Admin</h2>
+    <aside className="min-h-screen w-[210px] shrink-0 bg-[#096142] px-[10px] py-[18px] font-sans text-white md:fixed md:inset-y-0 md:left-0 md:z-30 md:h-screen md:overflow-y-auto max-md:px-[3px]">
+      <h2 className="mb-[50px] ml-[8px] mt-0 text-md font-bold max-md:ml-[3px]">GCMS Admin</h2>
 
-      <p className="mb-[6px] ml-[8px] text-[14px] max-md:ml-[3px]">Dishboard</p>
       <nav aria-label="Admin navigation" className="flex flex-col gap-[2px]">
         {menuItems.map(({ label, to }) => (
           <NavLink
