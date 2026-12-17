@@ -1,116 +1,174 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
-
-const initialFaculty = [
-  {
-    id: 1,
-    imageUrl: '/ebay.png',
-    name: '[NAME]',
-    designation: '[DESIGNATION]',
-    department: '[DEPARTMENT]',
-    qualification: '[QUALIFICATION]',
-    experience: '[EXPERIENCE]',
-  },
-  {
-    id: 2,
-    imageUrl: '',
-    name: '[NAME]',
-    designation: '[DESIGNATION]',
-    department: '[DEPARTMENT]',
-    qualification: '[QUALIFICATION]',
-    experience: '[EXPERIENCE]',
-  },
-  {
-    id: 3,
-    imageUrl: '',
-    name: '[NAME]',
-    designation: '[DESIGNATION]',
-    department: '[DEPARTMENT]',
-    qualification: '[QUALIFICATION]',
-    experience: '[EXPERIENCE]',
-  },
-]
+import {
+  addFacultyLocally,
+  createFaculty,
+  deleteFaculty,
+  getFaculty,
+  updateFacultyLocally,
+  updateFaculty as updateFacultyRequest,
+} from '../../features/faculty/facultySlice'
 
 const emptyForm = {
   name: '',
-  designation: '',
-  department: '',
-  qualification: '',
   experience: '',
+  education: '',
+  jobTitle: '',
+  department: '',
+  biography: '',
 }
 
 const fields = [
   { name: 'name', label: 'Name' },
-  { name: 'designation', label: 'Designation' },
-  { name: 'department', label: 'Department' },
-  { name: 'qualification', label: 'Qualification' },
   { name: 'experience', label: 'Experience' },
+  { name: 'education', label: 'Education' },
+  { name: 'jobTitle', label: 'Job title' },
+  { name: 'department', label: 'Department' },
 ]
 
 function Faculty() {
-  const [faculty, setFaculty] = useState(initialFaculty)
   const [form, setForm] = useState(emptyForm)
   const [imageFile, setImageFile] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [selectedFaculty, setSelectedFaculty] = useState(null)
+  const [validationErrors, setValidationErrors] = useState({})
+  const [updateValidationError, setUpdateValidationError] = useState('')
+  const dispatch = useDispatch()
+  const {
+    items: faculty,
+    fetchLoading,
+    fetchError,
+    loading,
+    error,
+    success,
+    deleteLoadingId,
+    deleteError,
+    deleteSuccess,
+    updateLoading,
+    updateError,
+    updateSuccess,
+  } = useSelector((state) => state.faculty)
   const imageInputRef = useRef(null)
+  const formLoading = editingId === null ? loading : updateLoading
+  const formError = editingId === null ? error : updateError
+  const formSuccess = updateSuccess || success
+
+  useEffect(() => {
+    dispatch(getFaculty())
+  }, [dispatch])
 
   const resetForm = () => {
     setForm(emptyForm)
     setImageFile(null)
     setEditingId(null)
+    setUpdateValidationError('')
     imageInputRef.current.value = ''
   }
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
-
-    const existing = faculty.find((item) => item.id === editingId)
-    const imageUrl = imageFile
-      ? URL.createObjectURL(imageFile)
-      : existing?.imageUrl || ''
-
-    if (existing && imageFile && existing.imageUrl) {
-      URL.revokeObjectURL(existing.imageUrl)
-    }
-
-    if (editingId !== null) {
-      setFaculty((items) =>
-        items.map((item) =>
-          item.id === editingId ? { ...item, ...form, imageUrl } : item,
-        ),
-      )
-    } else {
-      setFaculty((items) => [
-        ...items,
-        { id: Date.now(), ...form, imageUrl },
-      ])
-    }
-
-    resetForm()
-  }
-
-  const handleEdit = (item) => {
-    setEditingId(item.id)
-    setForm({
-      name: item.name,
-      designation: item.designation,
-      department: item.department,
-      qualification: item.qualification,
-      experience: item.experience,
-    })
+  const removeSelectedImage = () => {
     setImageFile(null)
     imageInputRef.current.value = ''
   }
 
-  const handleDelete = (item) => {
-    if (item.imageUrl) {
-      URL.revokeObjectURL(item.imageUrl)
-    }
-    setFaculty((items) => items.filter((currentItem) => currentItem.id !== item.id))
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setValidationErrors({})
 
-    if (editingId === item.id) {
+    const existing = faculty.find((item) => item.id === editingId)
+    if (editingId !== null) {
+      setUpdateValidationError('')
+      const updatedFields = Object.fromEntries(
+        Object.entries(form).filter(([, value]) => value.trim() !== ''),
+      )
+
+      if (Object.keys(updatedFields).length === 0 && !imageFile) {
+        setUpdateValidationError('Enter at least one field to update.')
+        return
+      }
+
+      try {
+        const facultyData = new FormData()
+        Object.entries(updatedFields).forEach(([name, value]) => facultyData.append(name, value))
+        if (imageFile) facultyData.append('image', imageFile)
+
+        await dispatch(
+          updateFacultyRequest({ id: editingId, facultyData }),
+        ).unwrap()
+
+        const imageUrl = imageFile
+          ? URL.createObjectURL(imageFile)
+          : existing?.imageUrl || ''
+
+        if (existing && imageFile && existing.imageUrl?.startsWith('blob:')) {
+          URL.revokeObjectURL(existing.imageUrl)
+        }
+
+        dispatch(
+          updateFacultyLocally({
+            id: editingId,
+            changes: {
+              ...updatedFields,
+              ...(imageFile ? { imageUrl } : {}),
+            },
+          }),
+        )
+        resetForm()
+      } catch {
+        // The rejected thunk updates faculty.updateError, which is displayed below.
+      }
+      return
+    }
+
+    const nextValidationErrors = {}
+    fields.forEach(({ name }) => {
+      if (!form[name].trim()) nextValidationErrors[name] = 'This field is required.'
+    })
+    if (!form.biography.trim()) {
+      nextValidationErrors.biography = 'This field is required.'
+    }
+
+    if (Object.keys(nextValidationErrors).length > 0) {
+      setValidationErrors(nextValidationErrors)
+      return
+    }
+
+    try {
+      const facultyData = new FormData()
+      Object.entries(form).forEach(([name, value]) => facultyData.append(name, value))
+      if (imageFile) facultyData.append('image', imageFile)
+
+      await dispatch(createFaculty(facultyData)).unwrap()
+      const imageUrl = imageFile ? URL.createObjectURL(imageFile) : ''
+      dispatch(addFacultyLocally({ id: Date.now(), ...form, imageUrl }))
       resetForm()
+      dispatch(getFaculty())
+    } catch {
+      // The rejected thunk updates faculty.error, which is displayed below.
+    }
+  }
+
+  const handleEdit = (item) => {
+    setEditingId(item.id)
+    setForm(emptyForm)
+    setValidationErrors({})
+    setUpdateValidationError('')
+    setImageFile(null)
+    imageInputRef.current.value = ''
+  }
+
+  const handleDelete = async (item) => {
+    try {
+      await dispatch(deleteFaculty(item.id)).unwrap()
+      if (item.imageUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(item.imageUrl)
+      }
+
+      if (editingId === item.id) {
+        resetForm()
+      }
+    } catch {
+      // The rejected thunk updates faculty.deleteError, which is displayed below.
     }
   }
 
@@ -130,7 +188,9 @@ function Faculty() {
       <h1 className="mb-[14px] mt-0 text-[24px] font-semibold leading-[1.2]">Faculty</h1>
 
       <section className="mb-[14px] rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
-        <h2 className="mb-[14px] mt-0 text-[14px] font-semibold">Add new</h2>
+        <h2 className="mb-[14px] mt-0 text-[14px] font-semibold">
+          {editingId === null ? 'Add new' : 'Update faculty'}
+        </h2>
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-3 gap-x-[15px] gap-y-[12px] max-[700px]:grid-cols-1">
             {fields.map(({ name, label }) => (
@@ -138,19 +198,54 @@ function Faculty() {
                 {label}
                 <input
                   type="text"
-                  required
                   value={form[name]}
                   onChange={(event) =>
-                    setForm((currentForm) => ({
-                      ...currentForm,
-                      [name]: event.target.value,
-                    }))
+                    {
+                      setUpdateValidationError('')
+                      setForm((currentForm) => ({
+                        ...currentForm,
+                        [name]: event.target.value,
+                      }))
+                      setValidationErrors((currentErrors) => {
+                        const nextErrors = { ...currentErrors }
+                        delete nextErrors[name]
+                        return nextErrors
+                      })
+                    }
                   }
+                  aria-invalid={Boolean(validationErrors[name])}
                   className="h-[36px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
                 />
+                {validationErrors[name] && (
+                  <span className="text-[11px] font-normal text-red-700">{validationErrors[name]}</span>
+                )}
               </label>
             ))}
-            
+            <label className="flex flex-col gap-[5px] text-[13px] font-medium">
+              Biography
+              <textarea
+                value={form.biography}
+                onChange={(event) =>
+                  {
+                    setUpdateValidationError('')
+                    setForm((currentForm) => ({
+                      ...currentForm,
+                      biography: event.target.value,
+                    }))
+                    setValidationErrors((currentErrors) => {
+                      const nextErrors = { ...currentErrors }
+                      delete nextErrors.biography
+                      return nextErrors
+                    })
+                  }
+                }
+                aria-invalid={Boolean(validationErrors.biography)}
+                className="min-h-[72px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 py-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
+              />
+              {validationErrors.biography && (
+                <span className="text-[11px] font-normal text-red-700">{validationErrors.biography}</span>
+              )}
+            </label>
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
               Image
               <input
@@ -161,27 +256,88 @@ function Faculty() {
                 className="h-[38px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 py-[5px] text-[12px] file:mr-2 file:border file:border-[#dedbd4] file:bg-[#f7f5f0] file:text-[12px]"
               />
             </label>
+            {imageFile && (
+              <div className="flex items-center gap-2 text-[12px]">
+                <span className="max-w-[220px] truncate">{imageFile.name}</span>
+                <button
+                  type="button"
+                  onClick={removeSelectedImage}
+                  aria-label="Remove selected image"
+                  title="Remove image"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-base leading-none text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                >
+                  ×
+                </button>
+              </div>
+            )}
           </div>
           <button
             type="submit"
+            disabled={formLoading}
             className="mt-[14px] rounded-[5px] bg-[#096142] px-[17px] py-[8px] text-[12px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
           >
-            {editingId === null ? 'Save' : 'Update'}
+            {formLoading ? 'Saving...' : editingId === null ? 'Save' : 'Update'}
           </button>
+          {formError && <p className="mb-0 mt-2 text-[11px] text-red-700" role="alert">{formError}</p>}
+          {updateValidationError && (
+            <p className="mb-0 mt-2 text-[11px] text-red-700" role="alert">
+              {updateValidationError}
+            </p>
+          )}
+          {formSuccess && (
+            <p
+              className="mb-0 mt-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+              role="status"
+            >
+              {formSuccess}
+            </p>
+          )}
         </form>
       </section>
 
       <section className="rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
-        <h2 className="mb-[10px] mt-0 text-[14px] font-semibold">All faculty</h2>
+        <div className="mb-[10px] flex items-center justify-between gap-3">
+          <h2 className="m-0 text-[14px] font-semibold">All faculty</h2>
+          <button
+            type="button"
+            onClick={() => dispatch(getFaculty())}
+            disabled={fetchLoading}
+            className="rounded-[5px] border border-[#096142] px-3 py-1.5 text-[11px] font-semibold text-[#096142] disabled:opacity-60"
+          >
+            {fetchLoading ? 'Loading...' : 'Refresh'}
+          </button>
+        </div>
+        {fetchLoading && (
+          <p className="mb-3 text-sm text-[#59635e]" role="status">Loading faculty...</p>
+        )}
+        {fetchError && (
+          <p className="mb-3 text-sm text-red-700" role="alert">
+            {fetchError}
+          </p>
+        )}
+        {deleteError && (
+          <p className="mb-3 text-sm text-red-700" role="alert">{deleteError}</p>
+        )}
+        {deleteSuccess && (
+          <p
+            className="mb-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+            role="status"
+          >
+            {deleteSuccess}
+          </p>
+        )}
+        {!fetchLoading && !fetchError && faculty.length === 0 && (
+          <p className="mb-3 text-sm text-[#59635e]">No faculty records found.</p>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left text-[11px]">
             <thead>
               <tr className="border-b border-[#eeece7]">
                 <th className="w-[8%] px-2 py-[8px] font-semibold">Image</th>
                 <th className="px-2 py-[8px] font-semibold">Name</th>
-                <th className="px-2 py-[8px] font-semibold">Designation</th>
+                <th className="px-2 py-[8px] font-semibold">Job title</th>
                 <th className="px-2 py-[8px] font-semibold">Department</th>
-                <th className="px-2 py-[8px] font-semibold">Qualification</th>
+                <th className="px-2 py-[8px] font-semibold">Education</th>
                 <th className="px-2 py-[8px] font-semibold">Experience</th>
                 <th className="px-2 py-[8px] font-semibold">Actions</th>
               </tr>
@@ -207,9 +363,9 @@ function Faculty() {
                   <td className="px-2 py-[8px]">
                       {item.name}
                   </td>
-                  <td className="px-2 py-[8px]">{item.designation}</td>
+                  <td className="px-2 py-[8px]">{item.jobTitle}</td>
                   <td className="px-2 py-[8px]">{item.department}</td>
-                  <td className="px-2 py-[8px]">{item.qualification}</td>
+                  <td className="px-2 py-[8px]">{item.education}</td>
                   <td className="px-2 py-[8px]">{item.experience}</td>
                   <td className="px-2 py-[8px]">
                     <div className="flex gap-1">
@@ -229,9 +385,10 @@ function Faculty() {
                           event.stopPropagation()
                           handleDelete(item)
                         }}
+                        disabled={deleteLoadingId !== null}
                         className="rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525]"
                       >
-                        Delete
+                        {deleteLoadingId === item.id ? 'Deleting...' : 'Delete'}
                       </button>
                     </div>
                   </td>

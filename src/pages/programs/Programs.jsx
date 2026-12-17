@@ -1,79 +1,178 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
-
-const initialPrograms = [
-  {
-    id: 1,
-    name: '[NAME]',
-    abbreviation: '[FULL ABBREVIATION]',
-    duration: '[DURATION]',
-    description: '[DESCRIPTION]',
-  },
-  {
-    id: 2,
-    name: '[NAME]',
-    abbreviation: '[FULL ABBREVIATION]',
-    duration: '[DURATION]',
-    description: '[DESCRIPTION]',
-  },
-  {
-    id: 3,
-    name: '[NAME]',
-    abbreviation: '[FULL ABBREVIATION]',
-    duration: '[DURATION]',
-    description: '[DESCRIPTION]',
-  },
-]
+import {
+  addProgramLocally,
+  clearFetchError,
+  clearStatus,
+  createProgram,
+  deleteProgram,
+  getPrograms,
+  updateProgram,
+  updateProgramLocally,
+} from '../../features/program/programSlice'
 
 const emptyForm = {
   name: '',
   abbreviation: '',
   duration: '',
-  description: '',
+  details: '',
+}
+
+const fieldLabels = {
+  name: 'Name',
+  abbreviation: 'Full abbreviation',
+  duration: 'Duration',
+  details: 'Description',
+}
+
+const truncateDescription = (description, wordLimit = 5) => {
+  if (typeof description !== 'string') return ''
+
+  const words = description.trim().split(/\s+/)
+  return words.length > wordLimit
+    ? `${words.slice(0, wordLimit).join(' ')}...`
+    : description
 }
 
 function Programs() {
-  const [programs, setPrograms] = useState(initialPrograms)
   const [form, setForm] = useState(emptyForm)
+  const [originalForm, setOriginalForm] = useState(emptyForm)
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [updateValidationError, setUpdateValidationError] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [selectedProgram, setSelectedProgram] = useState(null)
+  const dispatch = useDispatch()
+  const {
+    items: programs,
+    fetchLoading,
+    fetchError,
+    loading,
+    error,
+    success,
+    updateLoading,
+    updateError,
+    updateSuccess,
+    deleteLoadingId,
+    deleteError,
+    deleteSuccess,
+  } = useSelector((state) => state.program)
+  const formLoading = editingId === null ? loading : updateLoading
+  const formError = error || updateError || deleteError
+  const formSuccess = success || updateSuccess
+
+  useEffect(() => {
+    dispatch(getPrograms())
+  }, [dispatch])
 
   const resetForm = () => {
     setForm(emptyForm)
+    setOriginalForm(emptyForm)
+    setFieldErrors({})
+    setUpdateValidationError('')
     setEditingId(null)
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     if (editingId !== null) {
-      setPrograms((items) =>
-        items.map((item) =>
-          item.id === editingId ? { ...item, ...form } : item,
+      const changedFields = Object.fromEntries(
+        Object.entries(form).filter(
+          ([field, value]) =>
+            value.trim() !== '' && value !== originalForm[field],
         ),
       )
-    } else {
-      setPrograms((items) => [...items, { id: Date.now(), ...form }])
+
+      if (Object.keys(changedFields).length === 0) {
+        setUpdateValidationError('Enter at least one non-empty field to update.')
+        dispatch(clearStatus())
+        return
+      }
+
+      setUpdateValidationError('')
+      try {
+        await dispatch(
+          updateProgram({
+            id: editingId,
+            programData: changedFields,
+          }),
+        ).unwrap()
+        dispatch(
+          updateProgramLocally({
+            id: editingId,
+            changes: changedFields,
+          }),
+        )
+        resetForm()
+      } catch {
+        // The rejected thunk updates program.updateError, which is displayed below.
+      }
+      return
     }
 
-    resetForm()
+    const errors = Object.fromEntries(
+      Object.entries(form)
+        .filter(([, value]) => !value.trim())
+        .map(([field]) => [field, `${fieldLabels[field]} is required.`]),
+    )
+    setFieldErrors(errors)
+
+    if (Object.keys(errors).length > 0) {
+      dispatch(clearStatus())
+      return
+    }
+
+    try {
+      const payload = await dispatch(createProgram(form)).unwrap()
+      const createdProgram =
+        payload?.data || payload?.program || (payload?.name ? payload : null)
+
+      dispatch(
+        addProgramLocally({
+          ...form,
+          ...(createdProgram || {}),
+          id: createdProgram?._id || createdProgram?.id || Date.now(),
+        }),
+      )
+      resetForm()
+    } catch {
+      // The rejected thunk updates program.error, which is displayed below.
+    }
+  }
+
+  const handleFieldChange = (field, value) => {
+    setForm((currentForm) => ({ ...currentForm, [field]: value }))
+    setFieldErrors((currentErrors) => ({ ...currentErrors, [field]: '' }))
+    setUpdateValidationError('')
+    dispatch(clearStatus())
   }
 
   const handleEdit = (program) => {
+    const programForm = {
+      name: program.name || '',
+      abbreviation: program.abbreviation || '',
+      duration: program.duration || '',
+      details: program.details || program.description || '',
+    }
+
     setEditingId(program.id)
-    setForm({
-      name: program.name,
-      abbreviation: program.abbreviation,
-      duration: program.duration,
-      description: program.description,
-    })
+    setForm(programForm)
+    setOriginalForm(programForm)
+    setFieldErrors({})
+    setUpdateValidationError('')
+    dispatch(clearStatus())
   }
 
-  const handleDelete = (program) => {
-    setPrograms((items) => items.filter((item) => item.id !== program.id))
+  const handleDelete = async (program) => {
+    try {
+      await dispatch(deleteProgram(program.id)).unwrap()
 
-    if (editingId === program.id) {
-      resetForm()
+      if (editingId === program.id) {
+        resetForm()
+      }
+    } catch {
+      // The rejected thunk updates program.deleteError, which is displayed below.
     }
   }
 
@@ -93,70 +192,127 @@ function Programs() {
       <h1 className="mb-[14px] mt-0 text-[24px] font-semibold leading-[1.2]">Programs</h1>
 
       <section className="mb-[14px] rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
-        <h2 className="mb-[14px] mt-0 text-[14px] font-semibold">Add new</h2>
+        <h2 className="mb-[14px] mt-0 text-[14px] font-semibold">
+          {editingId === null ? 'Add new' : 'Update program'}
+        </h2>
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-3 items-start gap-x-[15px] gap-y-[12px] max-[700px]:grid-cols-1">
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
               Name
               <input
                 type="text"
-                required
                 value={form.name}
-                onChange={(event) =>
-                  setForm((currentForm) => ({ ...currentForm, name: event.target.value }))
-                }
+                aria-invalid={Boolean(fieldErrors.name)}
+                onChange={(event) => handleFieldChange('name', event.target.value)}
                 className="h-[36px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
               />
+              {fieldErrors.name && (
+                <span className="text-[11px] font-normal text-red-700">{fieldErrors.name}</span>
+              )}
             </label>
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
               Full abbreviation
               <input
                 type="text"
-                required
                 value={form.abbreviation}
-                onChange={(event) =>
-                  setForm((currentForm) => ({
-                    ...currentForm,
-                    abbreviation: event.target.value,
-                  }))
-                }
+                aria-invalid={Boolean(fieldErrors.abbreviation)}
+                onChange={(event) => handleFieldChange('abbreviation', event.target.value)}
                 className="h-[36px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
               />
+              {fieldErrors.abbreviation && (
+                <span className="text-[11px] font-normal text-red-700">{fieldErrors.abbreviation}</span>
+              )}
             </label>
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
               Duration
               <input
                 type="text"
-                required
                 value={form.duration}
-                onChange={(event) =>
-                  setForm((currentForm) => ({ ...currentForm, duration: event.target.value }))
-                }
+                aria-invalid={Boolean(fieldErrors.duration)}
+                onChange={(event) => handleFieldChange('duration', event.target.value)}
                 className="h-[36px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
               />
+              {fieldErrors.duration && (
+                <span className="text-[11px] font-normal text-red-700">{fieldErrors.duration}</span>
+              )}
             </label>
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
               Description
               <textarea
-                required
                 rows={3}
-                value={form.description}
-                onChange={(event) =>
-                  setForm((currentForm) => ({
-                    ...currentForm,
-                    description: event.target.value,
-                  }))
-                }
+                value={form.details}
+                aria-invalid={Boolean(fieldErrors.details)}
+                onChange={(event) => handleFieldChange('details', event.target.value)}
                 className="min-h-[62px] w-full resize-y rounded-[6px] border border-[#dedbd4] bg-white px-2 py-[7px] text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
               />
+              {fieldErrors.details && (
+                <span className="text-[11px] font-normal text-red-700">{fieldErrors.details}</span>
+              )}
             </label>
           </div>
           <button
             type="submit"
+            disabled={formLoading}
             className="mt-[14px] rounded-[5px] bg-[#096142] px-[17px] py-[8px] text-[12px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
           >
-            {editingId === null ? 'Save' : 'Update'}
+            {formLoading
+              ? editingId === null
+                ? 'Saving...'
+                : 'Updating...'
+              : editingId === null
+                ? 'Save'
+                : 'Update'}
           </button>
+          {updateValidationError && (
+            <p className="mt-3 text-sm text-red-700" role="alert">
+              {updateValidationError}
+            </p>
+          )}
+          {formError && (
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+              <span>{formError}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearStatus())}
+                aria-label="Dismiss error"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-red-700"
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                  <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+          )}
+          {formSuccess && (
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800" role="status">
+              <span>{formSuccess}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearStatus())}
+                aria-label="Dismiss success message"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green-700"
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                  <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+          )}
+          {deleteSuccess && (
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-[6px] border border-blue-300 bg-blue-100 px-3 py-2 text-sm text-blue-900" role="status">
+              <span>{deleteSuccess}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearStatus())}
+                aria-label="Dismiss delete success message"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded hover:bg-blue-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700"
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                  <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+          )}
         </form>
       </section>
 
@@ -174,7 +330,42 @@ function Programs() {
               </tr>
             </thead>
             <tbody>
-              {programs.map((program) => (
+              {fetchLoading ? (
+                <tr>
+                  <td className="px-2 py-4 text-center text-sm text-[#66716c]" colSpan={5}>
+                    Loading programs...
+                  </td>
+                </tr>
+              ) : fetchError ? (
+                <tr>
+                  <td className="px-2 py-4 text-center text-sm text-red-700" colSpan={5}>
+                    <div className="flex items-center justify-center gap-3">
+                      <span role="alert">{fetchError}</span>
+                      <button
+                        type="button"
+                        onClick={() => dispatch(getPrograms())}
+                        className="rounded border border-[#096142] px-2 py-1 text-[#096142] hover:bg-[#096142]/5"
+                      >
+                        Retry
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => dispatch(clearFetchError())}
+                        aria-label="Dismiss loading error"
+                        className="rounded px-2 py-1 text-red-700 hover:bg-red-50"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ) : programs.length === 0 ? (
+                <tr>
+                  <td className="px-2 py-4 text-center text-sm text-[#66716c]" colSpan={5}>
+                    No programs found.
+                  </td>
+                </tr>
+              ) : programs.map((program) => (
                 <tr
                   key={program.id}
                   onClick={() => setSelectedProgram(program)}
@@ -183,7 +374,9 @@ function Programs() {
                   <td className="px-2 py-[9px]">{program.name}</td>
                   <td className="px-2 py-[9px]">{program.abbreviation}</td>
                   <td className="px-2 py-[9px]">{program.duration}</td>
-                  <td className="px-2 py-[9px]">{program.description}</td>
+                  <td className="px-2 py-[9px]">
+                    {truncateDescription(program.details || program.description || '')}
+                  </td>
                   <td
                     className="px-2 py-[9px]"
                     onClick={(event) => event.stopPropagation()}
@@ -192,16 +385,17 @@ function Programs() {
                       <button
                         type="button"
                         onClick={() => handleEdit(program)}
-                        className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[11px] text-[#096142] hover:bg-[#096142]/5"
+                        className="cursor-pointer rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[11px] text-[#096142] hover:bg-[#096142]/5"
                       >
                         Update
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(program)}
-                        className="rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525]"
+                        disabled={deleteLoadingId !== null}
+                        className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525] disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        Delete
+                        {deleteLoadingId === program.id ? 'Deleting...' : 'Delete'}
                       </button>
                     </div>
                   </td>

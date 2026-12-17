@@ -1,4 +1,9 @@
-const imageFields = ['imageUrl', 'image', 'photoUrl', 'photo']
+const imageFields = new Set(['imageurl', 'image', 'photourl', 'photo'])
+const hiddenFields = new Set(['id', 'createdat', 'updatedat', 'updateat', 'v'])
+
+function normalizeFieldName(field) {
+  return field.toLowerCase().replace(/[_-]/g, '')
+}
 
 function formatLabel(field) {
   return field
@@ -14,16 +19,18 @@ function formatValue(value) {
 }
 
 function DetailsPage({ title, item, onBack, primaryField }) {
-  const imageField = imageFields.find((field) => item[field])
+  const imageField = Object.keys(item).find((field) =>
+    imageFields.has(normalizeFieldName(field)) && item[field],
+  )
   const headingField =
     primaryField ||
     ['name', 'title', 'day', 'sport'].find((field) => item[field])
   const heading = headingField ? item[headingField] : `${title} record`
   const fields = Object.entries(item).filter(
     ([field, value]) =>
-      field !== 'id' &&
+      !hiddenFields.has(normalizeFieldName(field)) &&
+      !imageFields.has(normalizeFieldName(field)) &&
       field !== headingField &&
-      field !== imageField &&
       value !== null &&
       value !== undefined &&
       value !== '',

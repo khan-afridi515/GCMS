@@ -1,59 +1,138 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
-
-const initialDepartments = [
-  { id: 1, name: '[NAME]', head: '[HEAD]', description: '[DESCRIPTION]' },
-  { id: 2, name: '[NAME]', head: '[HEAD]', description: '[DESCRIPTION]' },
-  { id: 3, name: '[NAME]', head: '[HEAD]', description: '[DESCRIPTION]' },
-]
+import {
+  addDepartmentLocally,
+  clearStatus,
+  createDepartment,
+  deleteDepartment,
+  getDepartments,
+  updateDepartment,
+  updateDepartmentLocally,
+} from '../../features/department/departmentSlice'
 
 const emptyForm = {
   name: '',
   head: '',
-  description: '',
+  details: '',
 }
 
+const truncateDetails = (details, limit = 60) =>
+  details.length > limit ? `${details.slice(0, limit).trim()}...` : details
+
 function Departments() {
-  const [departments, setDepartments] = useState(initialDepartments)
   const [form, setForm] = useState(emptyForm)
+  const [originalForm, setOriginalForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
   const [selectedDepartment, setSelectedDepartment] = useState(null)
+  const [updateValidationError, setUpdateValidationError] = useState('')
+  const dispatch = useDispatch()
+  const {
+    items: departments,
+    fetchLoading,
+    fetchError,
+    loading,
+    error,
+    success,
+    updateLoading,
+    updateError,
+    updateSuccess,
+    deleteLoadingId,
+    deleteError,
+    deleteSuccess,
+  } = useSelector((state) => state.department)
+  const formLoading = editingId === null ? loading : updateLoading
+  const formError = editingId === null ? error : updateError
+  const formSuccess = updateSuccess || success
+
+  useEffect(() => {
+    dispatch(getDepartments())
+  }, [dispatch])
 
   const resetForm = () => {
     setForm(emptyForm)
+    setOriginalForm(emptyForm)
     setEditingId(null)
+    setUpdateValidationError('')
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     if (editingId !== null) {
-      setDepartments((items) =>
-        items.map((item) =>
-          item.id === editingId ? { ...item, ...form } : item,
+      setUpdateValidationError('')
+      const changedFields = Object.fromEntries(
+        Object.entries(form).filter(
+          ([name, value]) =>
+            value.trim() !== '' && value !== originalForm[name],
         ),
       )
-    } else {
-      setDepartments((items) => [...items, { id: Date.now(), ...form }])
+
+      if (Object.keys(changedFields).length === 0) {
+        setUpdateValidationError('Change at least one field to update.')
+        return
+      }
+
+      try {
+        await dispatch(
+          updateDepartment({
+            id: editingId,
+            departmentData: changedFields,
+          }),
+        ).unwrap()
+        dispatch(
+          updateDepartmentLocally({
+            id: editingId,
+            changes: changedFields,
+          }),
+        )
+        resetForm()
+      } catch {
+        // The rejected thunk updates department.updateError, which is displayed below.
+      }
+      return
     }
 
-    resetForm()
+    try {
+      const payload = await dispatch(createDepartment(form)).unwrap()
+      const createdDepartment =
+        payload?.data || payload?.department || (payload?.name ? payload : null)
+
+      dispatch(
+        addDepartmentLocally({
+          ...form,
+          ...(createdDepartment || {}),
+          id: createdDepartment?._id || createdDepartment?.id || Date.now(),
+        }),
+      )
+      resetForm()
+    } catch {
+      // The rejected thunk updates department.error, which is displayed below.
+    }
   }
 
   const handleEdit = (department) => {
-    setEditingId(department.id)
-    setForm({
+    const departmentForm = {
       name: department.name,
       head: department.head,
-      description: department.description,
-    })
+      details: department.details,
+    }
+
+    setEditingId(department.id)
+    setForm(departmentForm)
+    setOriginalForm(departmentForm)
+    setUpdateValidationError('')
   }
 
-  const handleDelete = (department) => {
-    setDepartments((items) => items.filter((item) => item.id !== department.id))
+  const handleDelete = async (department) => {
+    try {
+      await dispatch(deleteDepartment(department.id)).unwrap()
 
-    if (editingId === department.id) {
-      resetForm()
+      if (editingId === department.id) {
+        resetForm()
+      }
+    } catch {
+      // The rejected thunk updates department.deleteError, which is displayed below.
     }
   }
 
@@ -73,14 +152,15 @@ function Departments() {
       <h1 className="mb-[14px] mt-0 text-[24px] font-semibold leading-[1.2]">Departments</h1>
 
       <section className="mb-[14px] rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
-        <h2 className="mb-[14px] mt-0 text-[14px] font-semibold">Add new</h2>
+        <h2 className="mb-[14px] mt-0 text-[14px] font-semibold">
+          {editingId === null ? 'Add new' : 'Update department'}
+        </h2>
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-3 items-start gap-x-[15px] gap-y-[12px] max-[700px]:grid-cols-1">
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
               Name
               <input
                 type="text"
-                required
                 value={form.name}
                 onChange={(event) =>
                   setForm((currentForm) => ({ ...currentForm, name: event.target.value }))
@@ -92,7 +172,6 @@ function Departments() {
               Head
               <input
                 type="text"
-                required
                 value={form.head}
                 onChange={(event) =>
                   setForm((currentForm) => ({ ...currentForm, head: event.target.value }))
@@ -101,15 +180,14 @@ function Departments() {
               />
             </label>
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
-              Description
+              Details
               <textarea
-                required
                 rows={3}
-                value={form.description}
+                value={form.details}
                 onChange={(event) =>
                   setForm((currentForm) => ({
                     ...currentForm,
-                    description: event.target.value,
+                    details: event.target.value,
                   }))
                 }
                 className="min-h-[62px] w-full resize-y rounded-[6px] border border-[#dedbd4] bg-white px-2 py-[7px] text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
@@ -118,23 +196,133 @@ function Departments() {
           </div>
           <button
             type="submit"
+            disabled={formLoading}
             className="mt-[14px] rounded-[5px] bg-[#096142] px-[17px] py-[8px] text-[12px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
           >
-            {editingId === null ? 'Save' : 'Update'}
+            {formLoading
+              ? editingId === null
+                ? 'Saving...'
+                : 'Updating...'
+              : editingId === null
+                ? 'Save'
+                : 'Update'}
           </button>
+          {formError && (
+            <div
+              className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              role="alert"
+            >
+              <span>{formError}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearStatus())}
+                aria-label="Dismiss error"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-red-100"
+              >
+                ×
+              </button>
+            </div>
+          )}
+          {updateValidationError && (
+            <p className="mb-0 mt-2 text-[11px] text-red-700" role="alert">
+              {updateValidationError}
+            </p>
+          )}
+          {formSuccess && (
+            <div
+              className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+              role="status"
+            >
+              <span>{formSuccess}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearStatus())}
+                aria-label="Dismiss success"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-green-100"
+              >
+                ×
+              </button>
+            </div>
+          )}
         </form>
       </section>
 
       <section className="rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
-        <h2 className="mb-[10px] mt-0 text-[14px] font-semibold">All departments</h2>
+        <div className="mb-[10px] flex items-center justify-between gap-3">
+          <h2 className="m-0 text-[16px] font-semibold">All departments</h2>
+          <button
+            type="button"
+            onClick={() => dispatch(getDepartments())}
+            disabled={fetchLoading}
+            className="rounded-[5px] border border-[#096142] px-3 py-1.5 text-[11px] font-semibold text-[#096142] disabled:opacity-60"
+          >
+            {fetchLoading ? 'Loading...' : 'Refresh'}
+          </button>
+        </div>
+        {fetchLoading && (
+          <p className="mb-3 text-sm text-[#59635e]" role="status">
+            Loading departments...
+          </p>
+        )}
+        {fetchError && (
+          <div
+            className="mb-3 flex items-start justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+            role="alert"
+          >
+            <span>{fetchError}</span>
+            <button
+              type="button"
+              onClick={() => dispatch(clearStatus())}
+              aria-label="Dismiss fetch error"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-red-100"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {deleteError && (
+          <div
+            className="mb-3 flex items-start justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+            role="alert"
+          >
+            <span>{deleteError}</span>
+            <button
+              type="button"
+              onClick={() => dispatch(clearStatus())}
+              aria-label="Dismiss delete error"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-red-100"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {deleteSuccess && (
+          <div
+            className="mb-3 flex items-start justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+            role="status"
+          >
+            <span>{deleteSuccess}</span>
+            <button
+              type="button"
+              onClick={() => dispatch(clearStatus())}
+              aria-label="Dismiss delete success"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-green-100"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {!fetchLoading && !fetchError && departments.length === 0 && (
+          <p className="mb-3 text-sm text-[#59635e]">No departments found.</p>
+        )}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse text-left text-[11px]">
+          <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
             <thead>
               <tr className="border-b border-[#eeece7]">
-                <th className="w-[16%] px-2 py-[8px] font-semibold">Name</th>
-                <th className="w-[16%] px-2 py-[8px] font-semibold">Head</th>
-                <th className="w-[28%] px-2 py-[8px] font-semibold">Description</th>
-                <th className="px-2 py-[8px] font-semibold">Actions</th>
+                <th className="w-[16%] px-2 py-[8px] text-[14px] font-semibold">Name</th>
+                <th className="w-[16%] px-2 py-[8px] text-[14px] font-semibold">Head</th>
+                <th className="w-[28%] px-2 py-[8px] text-[14px] font-semibold">Details</th>
+                <th className="px-2 py-[8px] text-[14px] font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -146,7 +334,9 @@ function Departments() {
                 >
                   <td className="px-2 py-[9px]">{department.name}</td>
                   <td className="px-2 py-[9px]">{department.head}</td>
-                  <td className="px-2 py-[9px]">{department.description}</td>
+                  <td className="px-2 py-[9px]">
+                    {truncateDetails(department.details || '')}
+                  </td>
                   <td
                     className="px-2 py-[9px]"
                     onClick={(event) => event.stopPropagation()}
@@ -155,16 +345,19 @@ function Departments() {
                       <button
                         type="button"
                         onClick={() => handleEdit(department)}
-                        className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[11px] text-[#096142] hover:bg-[#096142]/5"
+                        className="cursor-pointer rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[11px] text-[#096142] hover:bg-[#096142]/5"
                       >
                         Update
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(department)}
-                        className="rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525]"
+                        disabled={deleteLoadingId !== null}
+                        className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525] disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        Delete
+                        {deleteLoadingId === department.id
+                          ? 'Deleting...'
+                          : 'Delete'}
                       </button>
                     </div>
                   </td>

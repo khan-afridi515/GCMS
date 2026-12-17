@@ -1,16 +1,24 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-
+import { useDispatch, useSelector } from 'react-redux'
+import { loginUser } from '../features/auth/authSlice'
 
 function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const { loading, error } = useSelector((state) => state.auth)
 
-  const navigate = useNavigate();
+  const handleSignIn = async (event) => {
+    event.preventDefault()
 
-  const handleSignIn = () => {
-    console.log({ email, password });
-    navigate('/')
+    try {
+      await dispatch(loginUser({ email, password })).unwrap()
+      navigate('/')
+    } catch {
+      // The rejected thunk updates auth.error, which is displayed below.
+    }
   }
 
   return (
@@ -35,9 +43,10 @@ function Login() {
       >
         <form
           className="flex w-full max-w-[354px] flex-col rounded-[9px] border border-[#eeece7] bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/3%)]"
-          onSubmit={(event) => event.preventDefault()}
+          onSubmit={handleSignIn}
         >
           <h2 className="mb-[15px] mt-0 text-2xl font-semibold leading-[1.2]">Sign in</h2>
+          {error && <p className="mb-3 text-sm text-red-700" role="alert">{error}</p>}
           <label className="mb-[5px] text-sm" htmlFor="email">Email</label>
           <input
             id="email"
@@ -63,11 +72,11 @@ function Login() {
             Forgot password?
           </button>
           <button
-            className="min-h-[42px] cursor-pointer rounded-[5px] border-0 bg-[#096142] text-sm font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#087b9a]"
-            type="button"
-            onClick={handleSignIn}
+            className="min-h-[42px] cursor-pointer rounded-[5px] border-0 bg-[#096142] text-sm font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#087b9a] disabled:cursor-not-allowed disabled:opacity-70"
+            type="submit"
+            disabled={loading}
           >
-            Sign in
+            {loading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
       </section>

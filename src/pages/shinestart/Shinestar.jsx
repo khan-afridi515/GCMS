@@ -1,73 +1,174 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
-
-const initialItems = [
-  { id: 1, imageUrl: '', name: '[NAME]', position: '[POSITION]' },
-  { id: 2, imageUrl: '', name: '[NAME]', position: '[POSITION]' },
-  { id: 3, imageUrl: '', name: '[NAME]', position: '[POSITION]' },
-]
+import {
+  clearStatus,
+  createShineStar,
+  deleteShineStar,
+  getShineStars,
+  updateShineStar,
+} from '../../features/shineStar/shineStarSlice'
 
 function Shinestar() {
-  const [items, setItems] = useState(initialItems)
+  const [localItems, setLocalItems] = useState(null)
   const [name, setName] = useState('')
   const [position, setPosition] = useState('')
   const [imageFile, setImageFile] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [selectedItem, setSelectedItem] = useState(null)
+  const [validationErrors, setValidationErrors] = useState({})
   const imageInputRef = useRef(null)
+  const dispatch = useDispatch()
+  const {
+    data,
+    loading,
+    error,
+    success,
+    fetchLoading,
+    fetchError,
+    updateLoading,
+    updateError,
+    updateSuccess,
+    deleteLoadingId,
+    deleteError,
+    deleteSuccess,
+  } = useSelector((state) => state.shineStar)
+  const items = localItems ?? data
+  const formLoading = editingId === null ? loading : updateLoading
+  const formError = editingId === null ? error : updateError
+  const formSuccess = updateSuccess || success
+
+  useEffect(() => {
+    dispatch(getShineStars())
+  }, [dispatch])
 
   const resetForm = () => {
     setName('')
     setPosition('')
     setImageFile(null)
     setEditingId(null)
+    setValidationErrors({})
     imageInputRef.current.value = ''
   }
 
-  const handleSubmit = (event) => {
+  const removeSelectedImage = () => {
+    const existingItem = items.find((item) => item.id === editingId)
+    setImageFile(null)
+    imageInputRef.current.value = ''
+    if (!existingItem?.imageUrl) {
+      setValidationErrors((currentErrors) => ({
+        ...currentErrors,
+        image: 'Image is required.',
+      }))
+    }
+  }
+
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     const existingItem = items.find((item) => item.id === editingId)
-    const imageUrl = imageFile
-      ? URL.createObjectURL(imageFile)
-      : existingItem?.imageUrl || ''
-
-    if (existingItem && imageFile && existingItem.imageUrl) {
-      URL.revokeObjectURL(existingItem.imageUrl)
-    }
+    const nextValidationErrors = {}
 
     if (editingId !== null) {
-      setItems((currentItems) =>
-        currentItems.map((item) =>
-          item.id === editingId ? { ...item, imageUrl, name, position } : item,
-        ),
+      const changedFields = {}
+      if (name.trim()) changedFields.name = name
+      if (position.trim()) {
+        changedFields.position = position
+      }
+
+      if (Object.keys(changedFields).length === 0 && !imageFile) {
+        setValidationErrors({
+          form: 'Change at least one field to update.',
+        })
+        return
+      }
+
+      const shineStarData = new FormData()
+      Object.entries(changedFields).forEach(([field, value]) =>
+        shineStarData.append(field, value),
       )
-    } else {
-      setItems((currentItems) => [
-        ...currentItems,
-        { id: Date.now(), imageUrl, name, position },
-      ])
+      if (imageFile) shineStarData.append('image', imageFile)
+
+      try {
+        await dispatch(
+          updateShineStar({ id: editingId, shineStarData }),
+        ).unwrap()
+
+        const imageUrl = imageFile
+          ? URL.createObjectURL(imageFile)
+          : existingItem?.imageUrl || ''
+
+        if (imageFile && existingItem?.imageUrl?.startsWith('blob:')) {
+          URL.revokeObjectURL(existingItem.imageUrl)
+        }
+
+        setLocalItems((currentItems) =>
+          (currentItems ?? data).map((item) =>
+            item.id === editingId
+              ? { ...item, ...changedFields, imageUrl }
+              : item,
+          ),
+        )
+        resetForm()
+      } catch {
+        // The rejected thunk updates shineStar.updateError.
+      }
+      return
     }
 
-    resetForm()
+    if (!name.trim()) nextValidationErrors.name = 'Name is required.'
+    if (!position.trim()) nextValidationErrors.position = 'Position is required.'
+    if (!imageFile) nextValidationErrors.image = 'Image is required.'
+
+    setValidationErrors(nextValidationErrors)
+    if (Object.keys(nextValidationErrors).length > 0) return
+
+    const shineStarData = new FormData()
+    shineStarData.append('name', name)
+    shineStarData.append('position', position)
+    shineStarData.append('image', imageFile)
+
+    try {
+      await dispatch(createShineStar(shineStarData)).unwrap()
+      const imageUrl = imageFile ? URL.createObjectURL(imageFile) : ''
+      setLocalItems((currentItems) => [
+        ...(currentItems ?? data),
+        { id: Date.now(), imageUrl, name, position },
+      ])
+      resetForm()
+    } catch {
+      // The rejected thunk updates shineStar.error, which is displayed below.
+    }
   }
 
   const handleEdit = (item) => {
     setEditingId(item.id)
-    setName(item.name)
-    setPosition(item.position)
+    setName('')
+    setPosition('')
     setImageFile(null)
+    setValidationErrors({})
     imageInputRef.current.value = ''
   }
 
-  const handleDelete = (item) => {
-    if (item.imageUrl) {
-      URL.revokeObjectURL(item.imageUrl)
-    }
-    setItems((currentItems) => currentItems.filter((currentItem) => currentItem.id !== item.id))
+  const handleDelete = async (item) => {
+    try {
+      await dispatch(deleteShineStar(item.id)).unwrap()
 
-    if (editingId === item.id) {
-      resetForm()
+      if (item.imageUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(item.imageUrl)
+      }
+
+      setLocalItems((currentItems) =>
+        (currentItems ?? data).filter(
+          (currentItem) => currentItem.id !== item.id,
+        ),
+      )
+
+      if (editingId === item.id) {
+        resetForm()
+      }
+    } catch {
+      // The rejected thunk updates shineStar.deleteError.
     }
   }
 
@@ -87,53 +188,228 @@ function Shinestar() {
       <h1 className="mb-[12px] mt-0 text-[24px] font-semibold leading-[1.2]">Shine Star</h1>
 
       <section className="mb-3 rounded-[9px] border border-[#eeece7] bg-white p-4">
-        <h2 className="mb-[12px] mt-0 text-[14px] font-semibold">Add new</h2>
-        <form onSubmit={handleSubmit}>
+        <div className="mb-[12px] flex items-center justify-between gap-3">
+          <h2 className="m-0 text-[14px] font-semibold">
+            {editingId === null ? 'Add new' : 'Update shine star'}
+          </h2>
+          {editingId !== null && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="rounded-[5px] border border-[#096142] px-3 py-1.5 text-[11px] font-semibold text-[#096142]"
+            >
+              Back to add form
+            </button>
+          )}
+        </div>
+        <form onSubmit={handleSubmit} noValidate>
           <div className="grid grid-cols-3 gap-3 max-[700px]:grid-cols-1">
            
             <label className="flex flex-col gap-[5px] text-[13px]">
               Name
               <input
                 type="text"
-                required
                 value={name}
-                onChange={(event) => setName(event.target.value)}
-                className="h-[34px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
+                onChange={(event) => {
+                  setName(event.target.value)
+                  setValidationErrors((currentErrors) => ({
+                    ...currentErrors,
+                    name: undefined,
+                    form: undefined,
+                  }))
+                }}
+                aria-invalid={Boolean(validationErrors.name)}
+                className={`h-[34px] w-full rounded-[6px] border bg-white px-2 text-[12px] focus:outline-2 ${
+                  validationErrors.name
+                    ? 'border-red-600 focus:border-red-600 focus:outline-red-600/20'
+                    : 'border-[#dedbd4] focus:border-[#096142] focus:outline-[#096142]/20'
+                }`}
               />
+              {validationErrors.name && (
+                <span className="text-[11px] text-red-700">
+                  {validationErrors.name}
+                </span>
+              )}
             </label>
             <label className="flex flex-col gap-[5px] text-[13px]">
               Position
               <input
                 type="text"
-                required
                 value={position}
-                onChange={(event) => setPosition(event.target.value)}
-                className="h-[34px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
+                onChange={(event) => {
+                  setPosition(event.target.value)
+                  setValidationErrors((currentErrors) => ({
+                    ...currentErrors,
+                    position: undefined,
+                    form: undefined,
+                  }))
+                }}
+                aria-invalid={Boolean(validationErrors.position)}
+                className={`h-[34px] w-full rounded-[6px] border bg-white px-2 text-[12px] focus:outline-2 ${
+                  validationErrors.position
+                    ? 'border-red-600 focus:border-red-600 focus:outline-red-600/20'
+                    : 'border-[#dedbd4] focus:border-[#096142] focus:outline-[#096142]/20'
+                }`}
               />
+              {validationErrors.position && (
+                <span className="text-[11px] text-red-700">
+                  {validationErrors.position}
+                </span>
+              )}
             </label>
 
-             <label className="flex flex-col gap-[5px] text-[13px]">
-              Image
-              <input
-                ref={imageInputRef}
-                type="file"
-                accept="image/*"
-                onChange={(event) => setImageFile(event.target.files[0] || null)}
-                className="h-[34px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 py-[5px] text-[11px] file:mr-2 file:border file:border-[#dedbd4] file:bg-[#f7f5f0] file:text-[11px]"
-              />
-            </label>
+            <div className="flex flex-col gap-[5px] text-[13px]">
+              <label htmlFor="shine-star-image">Image</label>
+              <div
+                className={`flex h-[34px] items-center gap-2 rounded-[6px] border bg-white px-2 ${
+                  validationErrors.image
+                    ? 'border-red-600'
+                    : 'border-[#dedbd4]'
+                }`}
+              >
+                <input
+                  id="shine-star-image"
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(event) => {
+                    setImageFile(event.target.files[0] || null)
+                    setValidationErrors((currentErrors) => ({
+                      ...currentErrors,
+                      image: undefined,
+                      form: undefined,
+                    }))
+                  }}
+                  aria-invalid={Boolean(validationErrors.image)}
+                  className="sr-only"
+                />
+                <label
+                  htmlFor="shine-star-image"
+                  className="min-w-0 flex-1 cursor-pointer truncate text-[11px] text-[#59635e]"
+                >
+                  {imageFile?.name || 'Choose image'}
+                </label>
+                {imageFile && (
+                  <button
+                    type="button"
+                    onClick={removeSelectedImage}
+                    aria-label="Remove selected image"
+                    title="Remove selected image"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-base leading-none text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              {validationErrors.image && (
+                <span className="text-[11px] text-red-700">
+                  {validationErrors.image}
+                </span>
+              )}
+            </div>
           </div>
           <button
             type="submit"
+            disabled={formLoading}
             className="mt-4 rounded-[5px] bg-[#096142] px-[15px] py-[7px] text-[13px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
           >
-            {editingId === null ? 'Save' : 'Update'}
+            {formLoading
+              ? editingId === null
+                ? 'Saving...'
+                : 'Updating...'
+              : editingId === null
+                ? 'Save'
+                : 'Update'}
           </button>
+          {validationErrors.form && (
+            <p className="mb-0 mt-2 text-[11px] text-red-700" role="alert">
+              {validationErrors.form}
+            </p>
+          )}
+          {formError && (
+            <div
+              className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              role="alert"
+            >
+              <span>{formError}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearStatus())}
+                aria-label="Dismiss error"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-red-100"
+              >
+                ×
+              </button>
+            </div>
+          )}
+          {formSuccess && (
+            <div
+              className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+              role="status"
+            >
+              <span>{formSuccess}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearStatus())}
+                aria-label="Dismiss success"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-green-100"
+              >
+                ×
+              </button>
+            </div>
+          )}
         </form>
       </section>
 
       <section className="rounded-[9px] border border-[#eeece7] bg-white p-4">
         <h2 className="mb-[8px] mt-0 text-[14px] font-semibold">All shinestar</h2>
+        {fetchLoading && (
+          <p className="mb-3 text-sm text-[#59635e]" role="status">
+            Loading shine stars...
+          </p>
+        )}
+        {fetchError && (
+          <p className="mb-3 text-sm text-red-700" role="alert">
+            {fetchError}
+          </p>
+        )}
+        {deleteError && (
+          <div
+            className="mb-3 flex items-start justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+            role="alert"
+          >
+            <span>{deleteError}</span>
+            <button
+              type="button"
+              onClick={() => dispatch(clearStatus())}
+              aria-label="Dismiss delete error"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-red-100"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {deleteSuccess && (
+          <div
+            className="mb-3 flex items-start justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+            role="status"
+          >
+            <span>{deleteSuccess}</span>
+            <button
+              type="button"
+              onClick={() => dispatch(clearStatus())}
+              aria-label="Dismiss delete success"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-green-100"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {!fetchLoading && !fetchError && items.length === 0 && (
+          <p className="mb-3 text-sm text-[#59635e]">
+            No shine stars found.
+          </p>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] border-collapse text-left text-[10px]">
             <thead>
@@ -172,16 +448,17 @@ function Shinestar() {
                       <button
                         type="button"
                         onClick={() => handleEdit(item)}
-                        className="rounded-[5px] border border-[#096142] px-[10px] py-[5px] text-[10px] text-[#096142] hover:bg-[#096142]/5"
+                        className="cursor-pointer rounded-[5px] border border-[#096142] px-[10px] py-[5px] text-[10px] text-[#096142] hover:bg-[#096142]/5"
                       >
                         Update
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(item)}
-                        className="rounded-[5px] bg-[#b02f2f] px-[10px] py-[5px] text-[10px] text-white hover:bg-[#922525]"
+                        disabled={deleteLoadingId !== null}
+                        className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[5px] text-[10px] text-white hover:bg-[#922525]"
                       >
-                        Delete
+                        {deleteLoadingId === item.id ? 'Deleting...' : 'Delete'}
                       </button>
                     </div>
                   </td>
