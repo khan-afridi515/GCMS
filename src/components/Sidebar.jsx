@@ -14,6 +14,11 @@ const menuItems = [
 ]
 
 function Sidebar({ onNavigate }) {
+  const handleLogout = () => {
+    localStorage.removeItem('accessToken')
+    onNavigate?.()
+  }
+
   return (
     <aside className="min-h-screen w-[210px] shrink-0 bg-[#096142] px-[10px] py-[18px] font-sans text-white md:fixed md:inset-y-0 md:left-0 md:z-30 md:h-screen md:overflow-y-auto max-md:px-[3px]">
       <h2 className="mb-[50px] ml-[8px] mt-0 text-md font-bold max-md:ml-[3px]">GCMS Admin</h2>
@@ -39,7 +44,7 @@ function Sidebar({ onNavigate }) {
 
       <NavLink
         to="/login"
-        onClick={onNavigate}
+        onClick={handleLogout}
         className="mt-[14px] block w-full rounded-[6px] px-[8px] py-[7px] text-left text-[14px] text-white hover:bg-white/10 max-md:px-[3px]"
       >
         Log out

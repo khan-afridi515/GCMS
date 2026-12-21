@@ -11,24 +11,110 @@ import FacilitiesPage from './pages/facilities/FacilitiesPage'
 import TrainingSchedulePage from './pages/training-schedule/TrainingSchedulePage'
 import GalleryPage from './pages/gallery/GalleryPage'
 import DashboardPage from './pages/dashboard/DashboardPage'
+import ProtectedRoute from './protectedRoute'
+
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/login" element={<Login />} />
-        <Route path="/shinestar" element={<Shine />} />
-        <Route path="/faculty" element={<FacultyPage />} />
-        <Route path="/departments" element={<DepartmentsPage />} />
-        <Route path="/programs" element={<ProgramsPage />} />
-        <Route path="/sports-activities" element={<SportsActivitiesPage />} />
-        <Route path="/sports-achievements" element={<SportsAchievementsPage />} />
-        <Route path="/facilities" element={<FacilitiesPage />} />
-        <Route path="/training-schedule" element={<TrainingSchedulePage />} />
-        <Route path="/gallery" element={<GalleryPage />} />
-        <Route path="*" element={<ComingSoonPage />} />
+        <Route
+          path="/shinestar"
+          element={
+            <ProtectedRoute>
+              <Shine />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/faculty"
+          element={
+            <ProtectedRoute>
+              <FacultyPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/departments"
+          element={
+            <ProtectedRoute>
+              <DepartmentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/programs"
+          element={
+            <ProtectedRoute>
+              <ProgramsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sports-activities"
+          element={
+            <ProtectedRoute>
+              <SportsActivitiesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/sports-achievements"
+          element={
+            <ProtectedRoute>
+              <SportsAchievementsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/facilities"
+          element={
+            <ProtectedRoute>
+              <FacilitiesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/training-schedule"
+          element={
+            <ProtectedRoute>
+              <TrainingSchedulePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/gallery"
+          element={
+            <ProtectedRoute>
+              <GalleryPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <ProtectedRoute>
+              <ComingSoonPage />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
     </BrowserRouter>
   )

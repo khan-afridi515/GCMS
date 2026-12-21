@@ -18,7 +18,7 @@ function formatValue(value) {
   return String(value)
 }
 
-function DetailsPage({ title, item, onBack, primaryField }) {
+function DetailsPage({ title, item, onBack, primaryField, listField }) {
   const imageField = Object.keys(item).find((field) =>
     imageFields.has(normalizeFieldName(field)) && item[field],
   )
@@ -81,7 +81,15 @@ function DetailsPage({ title, item, onBack, primaryField }) {
                 {formatLabel(field)}
               </dt>
               <dd className="m-0 whitespace-pre-wrap break-words text-[14px] leading-6">
-                {formatValue(value)}
+                {field === listField && Array.isArray(value) ? (
+                  <ul className="m-0 list-disc space-y-1 pl-5">
+                    {value.map((entry, index) => (
+                      <li key={`${field}-${index}`}>{formatValue(entry)}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  formatValue(value)
+                )}
               </dd>
             </div>
           ))}

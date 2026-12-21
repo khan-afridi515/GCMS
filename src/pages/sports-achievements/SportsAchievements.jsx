@@ -1,57 +1,241 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
+import {
+  addAchievementLocally,
+  clearDeleteError,
+  clearDeleteSuccess,
+  clearMessages,
+  createAchievement,
+  deleteAchievement,
+  getAchievements,
+  updateAchievement,
+  updateAchievementLocally,
+} from '../../features/achievement/achievementSlice'
 
-const initialAchievements = [
-  { id: 1, name: '[NAME]', position: '[POSITION]', description: '[DESCRIPTION]' },
-  { id: 2, name: '[NAME]', position: '[POSITION]', description: '[DESCRIPTION]' },
-  { id: 3, name: '[NAME]', position: '[POSITION]', description: '[DESCRIPTION]' },
-]
+const emptyForm = { name: '', success: '', details: '' }
 
-const emptyForm = { name: '', position: '', description: '' }
+const truncateDetails = (details, wordLimit = 5) => {
+  if (typeof details !== 'string') return ''
+
+  const words = details.trim().split(/\s+/)
+  return words.length > wordLimit
+    ? `${words.slice(0, wordLimit).join(' ')}...`
+    : details
+}
+
+const fetchStatusStyles = {
+  network: {
+    title: 'Network Error',
+    description: 'Check your internet connection and try again.',
+    panel: 'border-rose-100 bg-rose-50 text-rose-600',
+    button: 'bg-rose-200 text-rose-700 hover:bg-rose-300',
+  },
+  server: {
+    title: 'Server Error',
+    description: 'The server could not load achievements. Please try again.',
+    panel: 'border-amber-100 bg-amber-50 text-amber-700',
+    button: 'bg-amber-200 text-amber-800 hover:bg-amber-300',
+  },
+  empty: {
+    title: 'Data Not Found',
+    description: 'No sports achievements were found.',
+    panel: 'border-sky-100 bg-sky-50 text-sky-700',
+    button: 'bg-sky-200 text-sky-800 hover:bg-sky-300',
+  },
+}
+
+function AchievementFetchStatus({ type, message, onRetry }) {
+  const status = fetchStatusStyles[type] || fetchStatusStyles.server
+
+  return (
+    <div
+      className={`flex min-h-[205px] flex-col items-center justify-center rounded-[8px] border px-4 py-6 text-center ${status.panel}`}
+      role={type === 'empty' ? 'status' : 'alert'}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="mb-3 h-11 w-11"
+      >
+        {type === 'network' ? (
+          <>
+            <path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M9 16a4 4 0 0 1 6 0M12 20h.01M3 3l18 18" />
+          </>
+        ) : type === 'empty' ? (
+          <>
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="m16 16 5 5M8 10.5h5" />
+          </>
+        ) : (
+          <>
+            <rect x="3" y="4" width="18" height="6" rx="2" />
+            <rect x="3" y="14" width="18" height="6" rx="2" />
+            <path d="M7 7h.01M7 17h.01M11 7h6M11 17h6" />
+          </>
+        )}
+      </svg>
+      <h3 className="m-0 text-[20px] font-semibold">
+        {status.title}
+      </h3>
+      <p className="mb-0 mt-1 text-[14px]">
+        {type === 'server' && message ? message : status.description}
+      </p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className={`mt-3 rounded-full px-4 py-1.5 text-[14px] font-semibold transition-colors ${status.button}`}
+      >
+        Try Again
+      </button>
+    </div>
+  )
+}
 
 function SportsAchievements() {
-  const [achievements, setAchievements] = useState(initialAchievements)
   const [form, setForm] = useState(emptyForm)
+  const [originalForm, setOriginalForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
   const [selectedAchievement, setSelectedAchievement] = useState(null)
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [updateValidationError, setUpdateValidationError] = useState('')
+  const dispatch = useDispatch()
+  const {
+    items: achievements,
+    fetchLoading,
+    fetchError,
+    loading,
+    error,
+    success,
+    updateLoading,
+    updateError,
+    updateSuccess,
+    deleteLoadingId,
+    deleteError,
+    deleteSuccess,
+  } = useSelector((state) => state.achievement)
+  const formLoading = editingId === null ? loading : updateLoading
+  const formError = editingId === null ? error : updateError
+  const formSuccess = updateSuccess || success
+
+  useEffect(() => {
+    dispatch(getAchievements())
+  }, [dispatch])
 
   const resetForm = () => {
     setForm(emptyForm)
+    setOriginalForm(emptyForm)
     setEditingId(null)
+    setUpdateValidationError('')
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     if (editingId !== null) {
-      setAchievements((items) =>
-        items.map((item) =>
-          item.id === editingId ? { ...item, ...form } : item,
-        ),
+      setUpdateValidationError('')
+      const changedFields = Object.fromEntries(
+        Object.entries(form)
+          .map(([field, value]) => [field, value.trim()])
+          .filter(
+            ([field, value]) =>
+              value !== '' && value !== originalForm[field],
+          ),
       )
-    } else {
-      setAchievements((items) => [
-        ...items,
-        { id: Math.max(0, ...items.map((item) => item.id)) + 1, ...form },
-      ])
+
+      if (Object.keys(changedFields).length === 0) {
+        setUpdateValidationError('Change at least one non-empty field to update.')
+        return
+      }
+
+      try {
+        await dispatch(
+          updateAchievement({
+            id: editingId,
+            achievementData: changedFields,
+          }),
+        ).unwrap()
+        dispatch(
+          updateAchievementLocally({
+            id: editingId,
+            changes: changedFields,
+          }),
+        )
+        resetForm()
+      } catch {
+        // The rejected thunk stores the error for the dismissible message below.
+      }
+      return
     }
 
-    resetForm()
+    const errors = {}
+    if (!form.name.trim()) errors.name = 'Name is required.'
+    if (!form.success.trim()) errors.success = 'Success is required.'
+    if (!form.details.trim()) errors.details = 'Details are required.'
+    setFieldErrors(errors)
+
+    if (Object.keys(errors).length > 0) return
+
+    const achievementData = {
+      name: form.name.trim(),
+      success: form.success.trim(),
+      details: form.details.trim(),
+    }
+
+    try {
+      const response = await dispatch(createAchievement(achievementData)).unwrap()
+      const createdAchievement =
+        response?.data?.achievement ||
+        response?.achievement ||
+        response?.data ||
+        response
+
+      dispatch(
+        addAchievementLocally({
+          ...(createdAchievement && typeof createdAchievement === 'object'
+            ? createdAchievement
+            : {}),
+          id:
+            createdAchievement?._id ||
+            createdAchievement?.id ||
+            Date.now(),
+          ...achievementData,
+        }),
+      )
+      resetForm()
+    } catch {
+      // The rejected thunk stores the error for the dismissible message below.
+    }
   }
 
   const handleEdit = (achievement) => {
+    const achievementForm = {
+      name: achievement.name || '',
+      success: achievement.success || '',
+      details: achievement.details || '',
+    }
+
     setEditingId(achievement.id)
-    setForm({
-      name: achievement.name,
-      position: achievement.position,
-      description: achievement.description,
-    })
+    setFieldErrors({})
+    setForm(achievementForm)
+    setOriginalForm(achievementForm)
+    setUpdateValidationError('')
+    dispatch(clearMessages())
   }
 
-  const handleDelete = (achievement) => {
-    setAchievements((items) => items.filter((item) => item.id !== achievement.id))
+  const handleDelete = async (achievement) => {
+    try {
+      await dispatch(deleteAchievement(achievement.id)).unwrap()
 
-    if (editingId === achievement.id) resetForm()
+      if (editingId === achievement.id) resetForm()
+    } catch {
+      // The rejected thunk stores the error for the dismissible message below.
+    }
   }
 
   if (selectedAchievement) {
@@ -75,59 +259,153 @@ function SportsAchievements() {
         <h2 className="mb-[14px] mt-0 text-[14px] font-semibold">
           {editingId === null ? 'Add new' : 'Update achievement'}
         </h2>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
+          {formLoading && (
+            <div
+              className="mb-3 rounded-[6px] border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800"
+              role="status"
+              aria-live="polite"
+            >
+              {editingId === null ? 'Creating achievement...' : 'Updating achievement...'}
+            </div>
+          )}
+          {formError && (
+            <div
+              className="mb-3 flex items-center justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              role="alert"
+            >
+              <span>{formError}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearMessages())}
+                aria-label="Dismiss error message"
+                className="shrink-0 rounded px-1 text-lg leading-none text-red-700 hover:bg-red-100"
+              >
+                ×
+              </button>
+            </div>
+          )}
+          {formSuccess && (
+            <div
+              className="mb-3 flex items-center justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
+              role="status"
+              aria-live="polite"
+            >
+              <span>{formSuccess}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearMessages())}
+                aria-label="Dismiss success message"
+                className="shrink-0 rounded px-1 text-lg leading-none text-green-700 hover:bg-green-100"
+              >
+                ×
+              </button>
+            </div>
+          )}
+          {updateValidationError && (
+            <div className="mb-3 rounded-[6px] border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert">
+              {updateValidationError}
+            </div>
+          )}
           <div className="grid grid-cols-3 items-start gap-x-[15px] gap-y-[12px] max-[700px]:grid-cols-1">
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
               Name
               <input
                 type="text"
-                required
                 value={form.name}
-                onChange={(event) =>
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={fieldErrors.name ? 'achievement-name-error' : undefined}
+                onChange={(event) => {
                   setForm((currentForm) => ({ ...currentForm, name: event.target.value }))
-                }
-                className="h-[36px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
+                  setFieldErrors((currentErrors) => ({ ...currentErrors, name: '' }))
+                  setUpdateValidationError('')
+                }}
+                className={`h-[36px] w-full rounded-[6px] border bg-white px-2 text-[12px] focus:outline-2 ${
+                  fieldErrors.name
+                    ? 'border-red-600 focus:border-red-600 focus:outline-red-600/20'
+                    : 'border-[#dedbd4] focus:border-[#096142] focus:outline-[#096142]/20'
+                }`}
               />
+              {fieldErrors.name && (
+                <span id="achievement-name-error" className="text-[11px] font-normal text-red-700">
+                  {fieldErrors.name}
+                </span>
+              )}
             </label>
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
-              Position
+              Success
               <input
                 type="text"
-                required
-                value={form.position}
-                onChange={(event) =>
-                  setForm((currentForm) => ({ ...currentForm, position: event.target.value }))
-                }
-                className="h-[36px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
+                value={form.success}
+                aria-invalid={Boolean(fieldErrors.success)}
+                aria-describedby={fieldErrors.success ? 'achievement-success-error' : undefined}
+                onChange={(event) => {
+                  setForm((currentForm) => ({ ...currentForm, success: event.target.value }))
+                  setFieldErrors((currentErrors) => ({ ...currentErrors, success: '' }))
+                  setUpdateValidationError('')
+                }}
+                className={`h-[36px] w-full rounded-[6px] border bg-white px-2 text-[12px] focus:outline-2 ${
+                  fieldErrors.success
+                    ? 'border-red-600 focus:border-red-600 focus:outline-red-600/20'
+                    : 'border-[#dedbd4] focus:border-[#096142] focus:outline-[#096142]/20'
+                }`}
               />
+              {fieldErrors.success && (
+                <span id="achievement-success-error" className="text-[11px] font-normal text-red-700">
+                  {fieldErrors.success}
+                </span>
+              )}
             </label>
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
-              Description
+              Details
               <textarea
-                required
                 rows={3}
-                value={form.description}
-                onChange={(event) =>
+                value={form.details}
+                aria-invalid={Boolean(fieldErrors.details)}
+                aria-describedby={fieldErrors.details ? 'achievement-details-error' : undefined}
+                onChange={(event) => {
                   setForm((currentForm) => ({
                     ...currentForm,
-                    description: event.target.value,
+                    details: event.target.value,
                   }))
-                }
-                className="min-h-[62px] w-full resize-y rounded-[6px] border border-[#dedbd4] bg-white px-2 py-[7px] text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
+                  setFieldErrors((currentErrors) => ({
+                    ...currentErrors,
+                    details: '',
+                  }))
+                  setUpdateValidationError('')
+                }}
+                className={`min-h-[62px] w-full resize-y rounded-[6px] border bg-white px-2 py-[7px] text-[12px] focus:outline-2 ${
+                  fieldErrors.details
+                    ? 'border-red-600 focus:border-red-600 focus:outline-red-600/20'
+                    : 'border-[#dedbd4] focus:border-[#096142] focus:outline-[#096142]/20'
+                }`}
               />
+              {fieldErrors.details && (
+                <span id="achievement-details-error" className="text-[11px] font-normal text-red-700">
+                  {fieldErrors.details}
+                </span>
+              )}
             </label>
           </div>
           <div className="mt-[14px] flex flex-wrap gap-2">
             <button
               type="submit"
+              disabled={formLoading}
               className="rounded-[5px] bg-[#096142] px-[17px] py-[8px] text-[12px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
             >
-              {editingId === null ? 'Save' : 'Update'}
+              {formLoading
+                ? editingId === null
+                  ? 'Saving...'
+                  : 'Updating...'
+                : editingId === null
+                  ? 'Save'
+                  : 'Update'}
             </button>
             {editingId !== null && (
               <button
                 type="button"
                 onClick={resetForm}
+                disabled={formLoading}
                 className="rounded-[5px] border border-[#dedbd4] px-[12px] py-[8px] text-[12px] font-medium text-[#17231f] hover:bg-[#f7f5f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
               >
                 Cancel
@@ -138,60 +416,120 @@ function SportsAchievements() {
       </section>
 
       <section className="rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
-        <h2 className="mb-[10px] mt-0 text-[14px] font-semibold">All sports achievements</h2>
-        <div className="max-w-full overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse text-left text-[11px]">
-            <thead>
-              <tr className="border-b border-[#eeece7] text-[#4d5b55]">
-                <th scope="col" className="w-[16%] px-2 py-[8px] font-semibold">Name</th>
-                <th scope="col" className="w-[20%] px-2 py-[8px] font-semibold">Position</th>
-                <th scope="col" className="w-[27%] px-2 py-[8px] font-semibold">Description</th>
-                <th scope="col" className="px-2 py-[8px] font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {achievements.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-2 py-3 text-[12px] text-[#59645f]">
-                    No sports achievements yet.
-                  </td>
+        {!fetchLoading && !fetchError && achievements.length > 0 && (
+          <h2 className="mb-[10px] mt-0 text-[14px] font-semibold">
+            All sports achievements
+          </h2>
+        )}
+        {deleteError && (
+          <div
+            className="mb-3 flex items-center justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+            role="alert"
+          >
+            <span>{deleteError}</span>
+            <button
+              type="button"
+              onClick={() => dispatch(clearDeleteError())}
+              aria-label="Dismiss delete error"
+              className="shrink-0 rounded p-1 text-red-700 hover:bg-red-100"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m5 5 10 10M15 5 5 15" />
+              </svg>
+            </button>
+          </div>
+        )}
+        {deleteSuccess && (
+          <div
+            className="mb-3 flex items-center justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
+            role="status"
+            aria-live="polite"
+          >
+            <span>{deleteSuccess}</span>
+            <button
+              type="button"
+              onClick={() => dispatch(clearDeleteSuccess())}
+              aria-label="Dismiss delete success"
+              className="shrink-0 rounded p-1 text-green-700 hover:bg-green-100"
+            >
+              <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="m5 5 10 10M15 5 5 15" />
+              </svg>
+            </button>
+          </div>
+        )}
+        {fetchLoading ? (
+          <div
+            className="flex min-h-[205px] items-center justify-center text-sm text-[#59645f]"
+            role="status"
+          >
+            Loading achievements...
+          </div>
+        ) : fetchError ? (
+          <AchievementFetchStatus
+            type={fetchError.type}
+            message={fetchError.message}
+            onRetry={() => dispatch(getAchievements())}
+          />
+        ) : achievements.length === 0 ? (
+          <AchievementFetchStatus
+            type="empty"
+            onRetry={() => dispatch(getAchievements())}
+          />
+        ) : (
+          <div className="max-w-full overflow-x-auto">
+            <table className="w-full min-w-[560px] border-collapse text-left text-[11px]">
+              <thead>
+                <tr className="border-b border-[#eeece7] text-[#4d5b55]">
+                  <th scope="col" className="w-[16%] px-2 py-[8px] font-semibold">Name</th>
+                  <th scope="col" className="w-[20%] px-2 py-[8px] font-semibold">Success</th>
+                  <th scope="col" className="w-[27%] px-2 py-[8px] font-semibold">Details</th>
+                  <th scope="col" className="px-2 py-[8px] font-semibold">Actions</th>
                 </tr>
-              )}
-              {achievements.map((achievement) => (
-                <tr
-                  key={achievement.id}
-                  onClick={() => setSelectedAchievement(achievement)}
-                  className="cursor-pointer border-b border-[#eeece7] hover:bg-[#f7f5f0]"
-                >
-                  <td className="break-words px-2 py-[9px]">{achievement.name}</td>
-                  <td className="break-words px-2 py-[9px]">{achievement.position}</td>
-                  <td className="break-words px-2 py-[9px]">{achievement.description}</td>
-                  <td
-                    className="px-2 py-[9px]"
-                    onClick={(event) => event.stopPropagation()}
+              </thead>
+              <tbody>
+                {achievements.map((achievement) => (
+                  <tr
+                    key={achievement.id}
+                    onClick={() => setSelectedAchievement(achievement)}
+                    className="cursor-pointer border-b border-[#eeece7] hover:bg-[#f7f5f0]"
                   >
-                    <div className="flex flex-wrap gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(achievement)}
-                        className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[11px] text-[#096142] hover:bg-[#096142]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
-                      >
-                        Update
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(achievement)}
-                        className="rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922525]"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    <td className="break-words px-2 py-[9px]">{achievement.name}</td>
+                    <td className="break-words px-2 py-[9px]">{achievement.success}</td>
+                    <td className="break-words px-2 py-[9px]">
+                      {truncateDetails(achievement.details)}
+                    </td>
+                    <td
+                      className="px-2 py-[9px]"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <div className="flex flex-wrap gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleEdit(achievement)}
+                          disabled={deleteLoadingId !== null}
+                          className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[11px] text-[#096142] hover:bg-[#096142]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          Update
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(achievement)}
+                          disabled={deleteLoadingId !== null}
+                          className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922525] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {deleteLoadingId === achievement.id
+                            ? 'Deleting...'
+                            : 'Delete'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </main>
   )
