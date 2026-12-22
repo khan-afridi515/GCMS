@@ -15,6 +15,8 @@ import ProtectedRoute from './protectedRoute'
 
 
 function App() {
+
+  console.log("deployed url", import.meta.env.VITE_API_BASE_URL );
   return (
     <BrowserRouter>
       <Routes>
