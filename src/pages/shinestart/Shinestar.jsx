@@ -429,7 +429,11 @@ function Shinestar() {
                 <tr
                   key={item.id}
                   onClick={() => setSelectedItem(item)}
-                  className="cursor-pointer border-b border-[#eeece7] hover:bg-[#f7f5f0]"
+                  className={`cursor-pointer border-b border-[#eeece7] ${
+                    editingId === item.id
+                      ? 'bg-[#d2e5d8] hover:bg-[#d2e5d8]'
+                      : 'hover:bg-[#f7f5f0]'
+                  }`}
                 >
                   <td className="px-2 py-[7px]">
                     {item.imageUrl ? (

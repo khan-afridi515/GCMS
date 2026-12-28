@@ -459,13 +459,13 @@ function Gallery() {
           <EmptyState />
         ) : (
           <div className="max-w-full overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-left text-[11px]">
+            <table className="w-full min-w-[600px] border-collapse text-left text-[13px]">
               <thead>
                 <tr className="border-b border-[#eeece7] text-[#4d5b55]">
-                  <th scope="col" className="w-[15%] px-2 py-[8px] font-semibold">Image</th>
-                  <th scope="col" className="w-[17%] px-2 py-[8px] font-semibold">Title</th>
-                  <th scope="col" className="w-[24%] px-2 py-[8px] font-semibold">Category</th>
-                  <th scope="col" className="px-2 py-[8px] font-semibold">Actions</th>
+                  <th scope="col" className="w-[15%] px-2 py-[8px] text-[14px] font-semibold">Image</th>
+                  <th scope="col" className="w-[17%] px-2 py-[8px] text-[14px] font-semibold">Title</th>
+                  <th scope="col" className="w-[24%] px-2 py-[8px] text-[14px] font-semibold">Category</th>
+                  <th scope="col" className="px-2 py-[8px] text-[14px] font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -473,7 +473,11 @@ function Gallery() {
                   <tr
                     key={item.id}
                     onClick={() => setSelectedGalleryItem(item)}
-                    className="cursor-pointer border-b border-[#eeece7] hover:bg-[#f7f5f0]"
+                    className={`cursor-pointer border-b border-[#eeece7] ${
+                      editingId === item.id
+                        ? 'bg-[#d2e5d8] hover:bg-[#d2e5d8]'
+                        : 'hover:bg-[#f7f5f0]'
+                    }`}
                   >
                     <td className="px-2 py-[8px]">
                       {item.imageUrl ? (
@@ -499,7 +503,7 @@ function Gallery() {
                         <button
                           type="button"
                           onClick={() => handleEdit(item)}
-                          className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[11px] text-[#096142] hover:bg-[#096142]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
+                          className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[13px] text-[#096142] hover:bg-[#096142]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
                         >
                           Update
                         </button>
@@ -507,7 +511,7 @@ function Gallery() {
                           type="button"
                           onClick={() => handleDelete(item)}
                           disabled={deleteLoadingId !== null}
-                          className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922525] disabled:opacity-60"
+                          className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[13px] text-white hover:bg-[#922525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922525] disabled:opacity-60"
                         >
                           {deleteLoadingId === item.id ? 'Deleting...' : 'Delete'}
                         </button>

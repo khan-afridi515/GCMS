@@ -490,7 +490,11 @@ function SportsAchievements() {
                   <tr
                     key={achievement.id}
                     onClick={() => setSelectedAchievement(achievement)}
-                    className="cursor-pointer border-b border-[#eeece7] hover:bg-[#f7f5f0]"
+                    className={`cursor-pointer border-b border-[#eeece7] ${
+                      editingId === achievement.id
+                        ? 'bg-[#d2e5d8] hover:bg-[#d2e5d8]'
+                        : 'hover:bg-[#f7f5f0]'
+                    }`}
                   >
                     <td className="break-words px-2 py-[9px]">{achievement.name}</td>
                     <td className="break-words px-2 py-[9px]">{achievement.success}</td>

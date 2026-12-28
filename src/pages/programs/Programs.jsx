@@ -385,7 +385,11 @@ function Programs() {
                 <tr
                   key={program.id}
                   onClick={() => setSelectedProgram(program)}
-                  className="cursor-pointer border-b border-[#eeece7] hover:bg-[#f7f5f0]"
+                  className={`cursor-pointer border-b border-[#eeece7] ${
+                    editingId === program.id
+                      ? 'bg-[#d2e5d8] hover:bg-[#d2e5d8]'
+                      : 'hover:bg-[#f7f5f0]'
+                  }`}
                 >
                   <td className="px-2 py-[9px]">{program.name}</td>
                   <td className="px-2 py-[9px]">{program.abbreviation}</td>

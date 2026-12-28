@@ -65,12 +65,7 @@ function Login() {
             onChange={(event) => setPassword(event.target.value)}
             className="mb-[10px] h-[42px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-[9px] py-[7px] font-sans text-sm text-[#101010] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
           />
-          <button
-            className="mb-3 self-start cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[#087b9a] underline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#087b9a]"
-            type="button"
-          >
-            Forgot password?
-          </button>
+      
           <button
             className="min-h-[42px] cursor-pointer rounded-[5px] border-0 bg-[#096142] text-sm font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#087b9a] disabled:cursor-not-allowed disabled:opacity-70"
             type="submit"

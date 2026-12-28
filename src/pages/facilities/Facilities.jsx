@@ -509,7 +509,11 @@ function Facilities() {
                   <tr
                     key={facility.id}
                     onClick={() => setSelectedFacility(facility)}
-                    className="cursor-pointer border-b border-[#eeece7] hover:bg-[#f7f5f0]"
+                    className={`cursor-pointer border-b border-[#eeece7] ${
+                      editingId === facility.id
+                        ? 'bg-[#d2e5d8] hover:bg-[#d2e5d8]'
+                        : 'hover:bg-[#f7f5f0]'
+                    }`}
                   >
                     <td className="break-words px-2 py-[9px]">{facility.title}</td>
                     <td className="break-words px-2 py-[9px]">
