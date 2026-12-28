@@ -90,6 +90,23 @@ const facultySlice = createSlice({
     updateSuccess: null,
   },
   reducers: {
+    clearSuccess: (state) => {
+      state.success = null
+      state.updateSuccess = null
+    },
+    clearError: (state) => {
+      state.error = null
+      state.updateError = null
+    },
+    clearFetchError: (state) => {
+      state.fetchError = null
+    },
+    clearDeleteError: (state) => {
+      state.deleteError = null
+    },
+    clearDeleteSuccess: (state) => {
+      state.deleteSuccess = null
+    },
     addFacultyLocally: (state, action) => {
       state.items.push(action.payload)
     },
@@ -161,6 +178,14 @@ const facultySlice = createSlice({
   },
 })
 
-export const { addFacultyLocally, updateFacultyLocally } = facultySlice.actions
+export const {
+  clearSuccess,
+  clearError,
+  clearFetchError,
+  clearDeleteError,
+  clearDeleteSuccess,
+  addFacultyLocally,
+  updateFacultyLocally,
+} = facultySlice.actions
 
 export default facultySlice.reducer

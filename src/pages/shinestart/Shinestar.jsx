@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
+import EmptyState from '../../components/EmptyState'
 import {
   clearStatus,
   createShineStar,
@@ -185,27 +186,18 @@ function Shinestar() {
 
   return (
     <main className="min-h-screen flex-1 bg-[#f7f5f0] px-[22px] py-[20px] font-sans text-[#101010] max-[640px]:px-4">
-      <h1 className="mb-[12px] mt-0 text-[24px] font-semibold leading-[1.2]">Shine Star</h1>
+      <h1 className="mb-[12px] mt-0 text-[24px] font-semibold leading-[1.2]">Shine Star Students</h1>
 
       <section className="mb-3 rounded-[9px] border border-[#eeece7] bg-white p-4">
-        <div className="mb-[12px] flex items-center justify-between gap-3">
-          <h2 className="m-0 text-[14px] font-semibold">
+        <div className="mb-[12px]">
+          <h2 className="m-0 text-[16px] font-semibold">
             {editingId === null ? 'Add new' : 'Update shine star'}
           </h2>
-          {editingId !== null && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="rounded-[5px] border border-[#096142] px-3 py-1.5 text-[11px] font-semibold text-[#096142]"
-            >
-              Back to add form
-            </button>
-          )}
         </div>
         <form onSubmit={handleSubmit} noValidate>
           <div className="grid grid-cols-3 gap-3 max-[700px]:grid-cols-1">
            
-            <label className="flex flex-col gap-[5px] text-[13px]">
+            <label className="flex flex-col gap-[5px] text-[15px]">
               Name
               <input
                 type="text"
@@ -219,19 +211,19 @@ function Shinestar() {
                   }))
                 }}
                 aria-invalid={Boolean(validationErrors.name)}
-                className={`h-[34px] w-full rounded-[6px] border bg-white px-2 text-[12px] focus:outline-2 ${
+                className={`h-[38px] w-full rounded-[6px] border bg-white px-2 text-[14px] focus:outline-2 ${
                   validationErrors.name
                     ? 'border-red-600 focus:border-red-600 focus:outline-red-600/20'
                     : 'border-[#dedbd4] focus:border-[#096142] focus:outline-[#096142]/20'
                 }`}
               />
               {validationErrors.name && (
-                <span className="text-[11px] text-red-700">
+                <span className="text-[13px] text-red-700">
                   {validationErrors.name}
                 </span>
               )}
             </label>
-            <label className="flex flex-col gap-[5px] text-[13px]">
+            <label className="flex flex-col gap-[5px] text-[15px]">
               Position
               <input
                 type="text"
@@ -245,23 +237,23 @@ function Shinestar() {
                   }))
                 }}
                 aria-invalid={Boolean(validationErrors.position)}
-                className={`h-[34px] w-full rounded-[6px] border bg-white px-2 text-[12px] focus:outline-2 ${
+                className={`h-[38px] w-full rounded-[6px] border bg-white px-2 text-[14px] focus:outline-2 ${
                   validationErrors.position
                     ? 'border-red-600 focus:border-red-600 focus:outline-red-600/20'
                     : 'border-[#dedbd4] focus:border-[#096142] focus:outline-[#096142]/20'
                 }`}
               />
               {validationErrors.position && (
-                <span className="text-[11px] text-red-700">
+                <span className="text-[13px] text-red-700">
                   {validationErrors.position}
                 </span>
               )}
             </label>
 
-            <div className="flex flex-col gap-[5px] text-[13px]">
+            <div className="flex flex-col gap-[5px] text-[15px]">
               <label htmlFor="shine-star-image">Image</label>
               <div
-                className={`flex h-[34px] items-center gap-2 rounded-[6px] border bg-white px-2 ${
+                className={`flex h-[38px] items-center gap-2 rounded-[6px] border bg-white px-2 ${
                   validationErrors.image
                     ? 'border-red-600'
                     : 'border-[#dedbd4]'
@@ -285,7 +277,7 @@ function Shinestar() {
                 />
                 <label
                   htmlFor="shine-star-image"
-                  className="min-w-0 flex-1 cursor-pointer truncate text-[11px] text-[#59635e]"
+                  className="min-w-0 flex-1 cursor-pointer truncate text-[13px] text-[#59635e]"
                 >
                   {imageFile?.name || 'Choose image'}
                 </label>
@@ -302,33 +294,44 @@ function Shinestar() {
                 )}
               </div>
               {validationErrors.image && (
-                <span className="text-[11px] text-red-700">
+                <span className="text-[13px] text-red-700">
                   {validationErrors.image}
                 </span>
               )}
             </div>
           </div>
-          <button
-            type="submit"
-            disabled={formLoading}
-            className="mt-4 rounded-[5px] bg-[#096142] px-[15px] py-[7px] text-[13px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
-          >
-            {formLoading
-              ? editingId === null
-                ? 'Saving...'
-                : 'Updating...'
-              : editingId === null
-                ? 'Save'
-                : 'Update'}
-          </button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={formLoading}
+              className="rounded-[5px] bg-[#096142] px-[15px] py-[8px] text-[15px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
+            >
+              {formLoading
+                ? editingId === null
+                  ? 'Saving...'
+                  : 'Updating...'
+                : editingId === null
+                  ? 'Save'
+                  : 'Update'}
+            </button>
+            {editingId !== null && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-[5px] border border-[#dedbd4] px-[12px] py-[8px] text-[13px] font-medium text-[#17231f] hover:bg-[#f7f5f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
           {validationErrors.form && (
-            <p className="mb-0 mt-2 text-[11px] text-red-700" role="alert">
+            <p className="mb-0 mt-2 text-[13px] text-red-700" role="alert">
               {validationErrors.form}
             </p>
           )}
           {formError && (
             <div
-              className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-base text-red-800"
               role="alert"
             >
               <span>{formError}</span>
@@ -344,7 +347,7 @@ function Shinestar() {
           )}
           {formSuccess && (
             <div
-              className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+              className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-base font-semibold text-green-800"
               role="status"
             >
               <span>{formSuccess}</span>
@@ -362,20 +365,22 @@ function Shinestar() {
       </section>
 
       <section className="rounded-[9px] border border-[#eeece7] bg-white p-4">
-        <h2 className="mb-[8px] mt-0 text-[14px] font-semibold">All shinestar</h2>
+        {items.length > 0 && (
+          <h2 className="mb-[8px] mt-0 text-[16px] font-semibold">All shinestar</h2>
+        )}
         {fetchLoading && (
-          <p className="mb-3 text-sm text-[#59635e]" role="status">
+          <p className="mb-3 text-base text-[#59635e]" role="status">
             Loading shine stars...
           </p>
         )}
         {fetchError && (
-          <p className="mb-3 text-sm text-red-700" role="alert">
+          <p className="mb-3 text-base text-red-700" role="alert">
             {fetchError}
           </p>
         )}
         {deleteError && (
           <div
-            className="mb-3 flex items-start justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+            className="mb-3 flex items-start justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-base text-red-800"
             role="alert"
           >
             <span>{deleteError}</span>
@@ -391,7 +396,7 @@ function Shinestar() {
         )}
         {deleteSuccess && (
           <div
-            className="mb-3 flex items-start justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+            className="mb-3 flex items-start justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-base font-semibold text-green-800"
             role="status"
           >
             <span>{deleteSuccess}</span>
@@ -406,18 +411,17 @@ function Shinestar() {
           </div>
         )}
         {!fetchLoading && !fetchError && items.length === 0 && (
-          <p className="mb-3 text-sm text-[#59635e]">
-            No shine stars found.
-          </p>
+          <EmptyState />
         )}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] border-collapse text-left text-[10px]">
+        {items.length > 0 && (
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] border-collapse text-left text-[14px]">
             <thead>
               <tr className="border-b border-[#eeece7] text-[#202020]">
-                <th className="w-[16%] px-2 py-[7px] font-medium text-sm">Image</th>
-                <th className="w-[18%] px-2 py-[7px] font-medium text-sm">Name</th>
-                <th className="w-[24%] px-2 py-[7px] font-medium text-sm">Position</th>
-                <th className="px-2 py-[7px] font-medium text-sm">Actions</th>
+                <th className="w-[16%] px-2 py-[7px] font-medium text-base">Image</th>
+                <th className="w-[18%] px-2 py-[7px] font-medium text-base">Name</th>
+                <th className="w-[24%] px-2 py-[7px] font-medium text-base">Position</th>
+                <th className="px-2 py-[7px] font-medium text-base">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -448,7 +452,7 @@ function Shinestar() {
                       <button
                         type="button"
                         onClick={() => handleEdit(item)}
-                        className="cursor-pointer rounded-[5px] border border-[#096142] px-[10px] py-[5px] text-[10px] text-[#096142] hover:bg-[#096142]/5"
+                        className="cursor-pointer rounded-[5px] border border-[#096142] px-[10px] py-[5px] text-[12px] text-[#096142] hover:bg-[#096142]/5"
                       >
                         Update
                       </button>
@@ -456,17 +460,18 @@ function Shinestar() {
                         type="button"
                         onClick={() => handleDelete(item)}
                         disabled={deleteLoadingId !== null}
-                        className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[5px] text-[10px] text-white hover:bg-[#922525]"
+                        className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[5px] text-[12px] text-white hover:bg-[#922525]"
                       >
                         {deleteLoadingId === item.id ? 'Deleting...' : 'Delete'}
                       </button>
-                    </div>
+                      </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        )}
       </section>
     </main>
   )

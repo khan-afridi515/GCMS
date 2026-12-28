@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
+import EmptyState from '../../components/EmptyState'
 import {
   addDepartmentLocally,
   clearStatus,
@@ -17,8 +18,12 @@ const emptyForm = {
   details: '',
 }
 
-const truncateDetails = (details, limit = 60) =>
-  details.length > limit ? `${details.slice(0, limit).trim()}...` : details
+const truncateDetails = (details, wordLimit = 5) => {
+  const words = details.trim().split(/\s+/)
+  return words.length > wordLimit
+    ? `${words.slice(0, wordLimit).join(' ')}...`
+    : details
+}
 
 function Departments() {
   const [form, setForm] = useState(emptyForm)
@@ -119,7 +124,7 @@ function Departments() {
     }
 
     setEditingId(department.id)
-    setForm(departmentForm)
+    setForm(emptyForm)
     setOriginalForm(departmentForm)
     setUpdateValidationError('')
   }
@@ -158,7 +163,7 @@ function Departments() {
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-3 items-start gap-x-[15px] gap-y-[12px] max-[700px]:grid-cols-1">
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
-              Name
+              Department Name
               <input
                 type="text"
                 value={form.name}
@@ -169,7 +174,7 @@ function Departments() {
               />
             </label>
             <label className="flex flex-col gap-[5px] text-[13px] font-medium">
-              Head
+              Head of Department
               <input
                 type="text"
                 value={form.head}
@@ -194,19 +199,30 @@ function Departments() {
               />
             </label>
           </div>
-          <button
-            type="submit"
-            disabled={formLoading}
-            className="mt-[14px] rounded-[5px] bg-[#096142] px-[17px] py-[8px] text-[12px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
-          >
-            {formLoading
-              ? editingId === null
-                ? 'Saving...'
-                : 'Updating...'
-              : editingId === null
-                ? 'Save'
-                : 'Update'}
-          </button>
+          <div className="mt-[14px] flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={formLoading}
+              className="rounded-[5px] bg-[#096142] px-[17px] py-[8px] text-[12px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
+            >
+              {formLoading
+                ? editingId === null
+                  ? 'Saving...'
+                  : 'Updating...'
+                : editingId === null
+                  ? 'Save'
+                  : 'Update'}
+            </button>
+            {editingId !== null && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-[5px] border border-[#dedbd4] px-[12px] py-[8px] text-[12px] font-medium text-[#17231f] hover:bg-[#f7f5f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
           {formError && (
             <div
               className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
@@ -249,15 +265,19 @@ function Departments() {
 
       <section className="rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
         <div className="mb-[10px] flex items-center justify-between gap-3">
-          <h2 className="m-0 text-[16px] font-semibold">All departments</h2>
-          <button
-            type="button"
-            onClick={() => dispatch(getDepartments())}
-            disabled={fetchLoading}
-            className="rounded-[5px] border border-[#096142] px-3 py-1.5 text-[11px] font-semibold text-[#096142] disabled:opacity-60"
-          >
-            {fetchLoading ? 'Loading...' : 'Refresh'}
-          </button>
+          {departments.length > 0 && (
+            <h2 className="m-0 text-[16px] font-semibold">All departments</h2>
+          )}
+          {departments.length > 0 && (
+            <button
+              type="button"
+              onClick={() => dispatch(getDepartments())}
+              disabled={fetchLoading}
+              className="rounded-[5px] border border-[#096142] px-3 py-1.5 text-[11px] font-semibold text-[#096142] disabled:opacity-60"
+            >
+              {fetchLoading ? 'Loading...' : 'Refresh'}
+            </button>
+          )}
         </div>
         {fetchLoading && (
           <p className="mb-3 text-sm text-[#59635e]" role="status">
@@ -313,10 +333,11 @@ function Departments() {
           </div>
         )}
         {!fetchLoading && !fetchError && departments.length === 0 && (
-          <p className="mb-3 text-sm text-[#59635e]">No departments found.</p>
+          <EmptyState />
         )}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
+        {departments.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
             <thead>
               <tr className="border-b border-[#eeece7]">
                 <th className="w-[16%] px-2 py-[8px] text-[14px] font-semibold">Name</th>
@@ -364,8 +385,9 @@ function Departments() {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+            </table>
+          </div>
+        )}
       </section>
     </main>
   )

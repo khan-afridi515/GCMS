@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
+import EmptyState from '../../components/EmptyState'
 import {
   addTrainingScheduleLocally,
   clearTrainingScheduleMessages,
@@ -213,7 +214,7 @@ function TrainingSchedule() {
       sport: item.sport || '',
       venue: item.venue || '',
     }
-    setForm(scheduleForm)
+    setForm(emptyForm)
     setOriginalForm(scheduleForm)
     setFieldErrors({})
     setUpdateValidationError('')
@@ -470,10 +471,7 @@ function TrainingSchedule() {
             onRetry={() => dispatch(getTrainingSchedules())}
           />
         ) : schedule.length === 0 ? (
-          <TrainingScheduleFetchStatus
-            type="empty"
-            onRetry={() => dispatch(getTrainingSchedules())}
-          />
+          <EmptyState />
         ) : (
           <div className="max-w-full overflow-x-auto">
             <table className="w-full min-w-[720px] border-collapse text-left text-[11px]">

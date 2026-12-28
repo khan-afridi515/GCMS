@@ -1,21 +1,6 @@
-const departments = [
-  { label: 'Commerce', value: 14 },
-  { label: 'Business Admin', value: 16 },
-  { label: 'Computer Science', value: 10 },
-  { label: 'English', value: 8 },
-  { label: 'Mathematics', value: 7 },
-  { label: 'Islamiat', value: 5 },
-]
-
-const designations = [
-  'Professor',
-  'Associate Professor',
-  'Assistant Professor',
-  'Lecturer',
-  'Visiting',
-]
-
-const programs = ['ICom', 'ICS', 'FA', 'ADP-Com', 'ADP-IT', 'BBA', 'B.Com', 'BS IT', 'BS A&F']
+import { useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { getDashboard } from '../../features/dashboard/dashboardSlice'
 
 function SummaryIcon({ type }) {
   const paths = {
@@ -63,15 +48,27 @@ function SummaryCard({ label, value, icon }) {
   )
 }
 
-function BarChart({ labels, values, maxValue, formatTick = (value) => value }) {
+function EmptyChart({ message }) {
+  return (
+    <div className="flex min-h-[232px] items-center justify-center text-sm text-[#71817b]">
+      {message}
+    </div>
+  )
+}
+
+function BarChart({ data, loading }) {
+  if (loading) return <EmptyChart message="Loading chart..." />
+  if (data.length === 0) return <EmptyChart message="No data available" />
+
   const chartLeft = 48
   const chartRight = 384
   const chartTop = 18
   const chartBottom = 174
   const chartHeight = chartBottom - chartTop
   const chartWidth = chartRight - chartLeft
-  const step = chartWidth / labels.length
-  const tickCount = maxValue === 1 ? 10 : 8
+  const step = chartWidth / data.length
+  const maxValue = Math.max(1, ...data.map(({ count }) => count))
+  const tickCount = maxValue === 1 ? 1 : 5
 
   return (
     <svg
@@ -95,17 +92,17 @@ function BarChart({ labels, values, maxValue, formatTick = (value) => value }) {
               fontSize="11"
               fill="#71817b"
             >
-              {formatTick(value)}
+              {Number.isInteger(value) ? value : value.toFixed(1)}
             </text>
           </g>
         )
       })}
-      {labels.map((label, index) => {
+      {data.map(({ label, count }, index) => {
         const x = chartLeft + step * (index + 0.5)
-        const barHeight = (values[index] / maxValue) * chartHeight
+        const barHeight = (count / maxValue) * chartHeight
 
         return (
-          <g key={label}>
+          <g key={`${label}-${index}`}>
             <line
               x1={chartLeft + step * (index + 1)}
               x2={chartLeft + step * (index + 1)}
@@ -113,7 +110,7 @@ function BarChart({ labels, values, maxValue, formatTick = (value) => value }) {
               y2={chartBottom}
               stroke="#e3ebe8"
             />
-            {values[index] > 0 && (
+            {count > 0 && (
               <rect
                 x={x - Math.min(18, step * 0.32)}
                 y={chartBottom - barHeight}
@@ -149,31 +146,65 @@ function ChartCard({ title, children }) {
   )
 }
 
-function ProgramsDurationChart() {
+function ProgramsDurationChart({ data, loading }) {
+  if (loading) return <EmptyChart message="Loading chart..." />
+  const nonZeroData = data.filter(({ count }) => count > 0)
+  const total = nonZeroData.reduce((sum, item) => sum + item.count, 0)
+
+  if (total === 0) return <EmptyChart message="No data available" />
+
+  const colors = ['#105440', '#2c9284', '#78b7a8', '#b6d8cf', '#567e71']
+  const gradient = nonZeroData
+    .map(({ count }, index, entries) => {
+      const start = (entries.slice(0, index).reduce((sum, item) => sum + item.count, 0) / total) * 100
+      const end = start + (count / total) * 100
+      return `${colors[index % colors.length]} ${start}% ${end}%`
+    })
+    .join(', ')
+
   return (
     <div
       role="img"
-      aria-label="Programs by duration: two years and four years"
+      aria-label={`Programs by duration: ${nonZeroData.map(({ label, count }) => `${label} years, ${count}`).join('; ')}`}
       className="flex min-h-[232px] flex-col items-center justify-center gap-4"
     >
-      <div className="relative h-40 w-40 rounded-full bg-[conic-gradient(#2c9284_0deg_180deg,#105440_180deg_360deg)]">
+      <div
+        className="relative h-40 w-40 rounded-full"
+        style={{ background: `conic-gradient(${gradient})` }}
+      >
         <div className="absolute inset-[28px] rounded-full bg-white" />
       </div>
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-[#596a64]">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#2c9284]" />
-          2 years
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#105440]" />
-          4 years
-        </span>
+        {nonZeroData.map(({ label, count }, index) => (
+          <span key={label} className="inline-flex items-center gap-1.5">
+            <span
+              className="h-2.5 w-2.5 rounded-sm"
+              style={{ backgroundColor: colors[index % colors.length] }}
+            />
+            {label} years ({count})
+          </span>
+        ))}
       </div>
     </div>
   )
 }
 
 function Dashboard() {
+  const dispatch = useDispatch()
+  const { data, loading, error } = useSelector((state) => state.dashboard)
+
+  console.log("data", data);
+  console.log("error", error);
+  // console.log("data", data);
+  const errorMessage =
+    error?.type === 'network'
+      ? 'Network Error: Check your internet connection and try again.'
+      : 'Server Error: The server could not load dashboard data. Please try again.'
+
+  useEffect(() => {
+    dispatch(getDashboard())
+  }, [dispatch])
+
   return (
     <main className="min-h-screen flex-1 bg-[#f2f7f5] px-7 py-6 font-sans text-[#172a23] max-[640px]:px-4 max-[640px]:py-5">
       <header className="mb-5">
@@ -181,12 +212,45 @@ function Dashboard() {
         <p className="mb-0 mt-1 text-sm leading-5 text-[#596a64]">
           Overview of faculty, programs and departments
         </p>
+        {loading && (
+          <p role="status" className="mb-0 mt-2 text-sm text-[#596a64]">
+            Loading dashboard data...
+          </p>
+        )}
       </header>
 
+      {error && (
+        <div
+          role="alert"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          <span>{errorMessage}</span>
+          <button
+            type="button"
+            className="font-semibold underline"
+            onClick={() => dispatch(getDashboard())}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <section aria-label="Overview" className="mb-6 grid grid-cols-3 gap-3 max-[560px]:grid-cols-1">
-        <SummaryCard label="Total faculty" value="60" icon="faculty" />
-        <SummaryCard label="Total programs" value="9" icon="programs" />
-        <SummaryCard label="Total departments" value="6" icon="departments" />
+        <SummaryCard
+          label="Total faculty"
+          value={loading ? '...' : data.totalFaculty}
+          icon="faculty"
+        />
+        <SummaryCard
+          label="Total programs"
+          value={loading ? '...' : data.totalPrograms}
+          icon="programs"
+        />
+        <SummaryCard
+          label="Total departments"
+          value={loading ? '...' : data.totalDepartments}
+          icon="departments"
+        />
       </section>
 
       <section aria-labelledby="faculty-heading" className="mb-6">
@@ -195,19 +259,10 @@ function Dashboard() {
         </h2>
         <div className="grid grid-cols-2 gap-3 max-[900px]:grid-cols-1">
           <ChartCard title="Faculty by department">
-            <BarChart
-              labels={departments.map(({ label }) => label)}
-              values={departments.map(({ value }) => value)}
-              maxValue={16}
-            />
+            <BarChart data={data.facultyByDepartment} loading={loading} />
           </ChartCard>
           <ChartCard title="Faculty by designation">
-            <BarChart
-              labels={designations}
-              values={designations.map(() => 0)}
-              maxValue={1}
-              formatTick={(value) => value.toFixed(1)}
-            />
+            <BarChart data={data.facultyByJobTitle} loading={loading} />
           </ChartCard>
           {/* <ChartCard title="Faculty status">
             <div className="flex min-h-[232px] items-center justify-center text-center text-sm text-[#596a64]">
@@ -223,15 +278,10 @@ function Dashboard() {
         </h2>
         <div className="grid grid-cols-2 gap-3 max-[900px]:grid-cols-1">
           <ChartCard title="Program duration (years)">
-            <BarChart
-              labels={programs}
-              values={programs.map(() => 0)}
-              maxValue={1}
-              formatTick={(value) => value.toFixed(1)}
-            />
+            <BarChart data={data.programsByDuration} loading={loading} />
           </ChartCard>
           <ChartCard title="Programs by duration">
-            <ProgramsDurationChart />
+            <ProgramsDurationChart data={data.programsByDuration} loading={loading} />
           </ChartCard>
         </div>
       </section>
@@ -240,3 +290,4 @@ function Dashboard() {
 }
 
 export default Dashboard
+

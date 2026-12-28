@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
+import EmptyState from '../../components/EmptyState'
 import {
   addProgramLocally,
   clearFetchError,
@@ -157,7 +158,7 @@ function Programs() {
     }
 
     setEditingId(program.id)
-    setForm(programForm)
+    setForm(emptyForm)
     setOriginalForm(programForm)
     setFieldErrors({})
     setUpdateValidationError('')
@@ -250,19 +251,30 @@ function Programs() {
               )}
             </label>
           </div>
-          <button
-            type="submit"
-            disabled={formLoading}
-            className="mt-[14px] rounded-[5px] bg-[#096142] px-[17px] py-[8px] text-[12px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
-          >
-            {formLoading
-              ? editingId === null
-                ? 'Saving...'
-                : 'Updating...'
-              : editingId === null
-                ? 'Save'
-                : 'Update'}
-          </button>
+          <div className="mt-[14px] flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={formLoading}
+              className="rounded-[5px] bg-[#096142] px-[17px] py-[8px] text-[12px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
+            >
+              {formLoading
+                ? editingId === null
+                  ? 'Saving...'
+                  : 'Updating...'
+                : editingId === null
+                  ? 'Save'
+                  : 'Update'}
+            </button>
+            {editingId !== null && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-[5px] border border-[#dedbd4] px-[12px] py-[8px] text-[12px] font-medium text-[#17231f] hover:bg-[#f7f5f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
           {updateValidationError && (
             <p className="mt-3 text-sm text-red-700" role="alert">
               {updateValidationError}
@@ -317,17 +329,21 @@ function Programs() {
       </section>
 
       <section className="rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
-        <h2 className="mb-[10px] mt-0 text-[14px] font-semibold">All programs</h2>
+        {!fetchLoading && !fetchError && programs.length > 0 && (
+          <h2 className="mb-[10px] mt-0 text-[14px] font-semibold">All programs</h2>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse text-left text-[11px]">
             <thead>
-              <tr className="border-b border-[#eeece7]">
+              {!fetchLoading && !fetchError && programs.length > 0 && (
+                <tr className="border-b border-[#eeece7]">
                 <th className="w-[12%] px-2 py-[8px] font-semibold">Name</th>
                 <th className="w-[26%] px-2 py-[8px] font-semibold">Full abbreviation</th>
                 <th className="w-[16%] px-2 py-[8px] font-semibold">Duration</th>
                 <th className="w-[20%] px-2 py-[8px] font-semibold">Description</th>
                 <th className="px-2 py-[8px] font-semibold">Actions</th>
-              </tr>
+                </tr>
+              )}
             </thead>
             <tbody>
               {fetchLoading ? (
@@ -361,8 +377,8 @@ function Programs() {
                 </tr>
               ) : programs.length === 0 ? (
                 <tr>
-                  <td className="px-2 py-4 text-center text-sm text-[#66716c]" colSpan={5}>
-                    No programs found.
+                  <td className="p-0" colSpan={5}>
+                    <EmptyState />
                   </td>
                 </tr>
               ) : programs.map((program) => (
@@ -373,7 +389,7 @@ function Programs() {
                 >
                   <td className="px-2 py-[9px]">{program.name}</td>
                   <td className="px-2 py-[9px]">{program.abbreviation}</td>
-                  <td className="px-2 py-[9px]">{program.duration}</td>
+                  <td className="px-2 py-[9px]">{program.duration} Years</td>
                   <td className="px-2 py-[9px]">
                     {truncateDescription(program.details || program.description || '')}
                   </td>

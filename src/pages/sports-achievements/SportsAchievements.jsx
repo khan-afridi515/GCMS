@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
+import EmptyState from '../../components/EmptyState'
 import {
   addAchievementLocally,
   clearDeleteError,
@@ -222,7 +223,7 @@ function SportsAchievements() {
 
     setEditingId(achievement.id)
     setFieldErrors({})
-    setForm(achievementForm)
+    setForm(emptyForm)
     setOriginalForm(achievementForm)
     setUpdateValidationError('')
     dispatch(clearMessages())
@@ -472,13 +473,10 @@ function SportsAchievements() {
             onRetry={() => dispatch(getAchievements())}
           />
         ) : achievements.length === 0 ? (
-          <AchievementFetchStatus
-            type="empty"
-            onRetry={() => dispatch(getAchievements())}
-          />
+          <EmptyState />
         ) : (
           <div className="max-w-full overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse text-left text-[11px]">
+            <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
               <thead>
                 <tr className="border-b border-[#eeece7] text-[#4d5b55]">
                   <th scope="col" className="w-[16%] px-2 py-[8px] font-semibold">Name</th>
@@ -508,7 +506,7 @@ function SportsAchievements() {
                           type="button"
                           onClick={() => handleEdit(achievement)}
                           disabled={deleteLoadingId !== null}
-                          className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[11px] text-[#096142] hover:bg-[#096142]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142] disabled:cursor-not-allowed disabled:opacity-60"
+                          className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[13px] text-[#096142] hover:bg-[#096142]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           Update
                         </button>
@@ -516,7 +514,7 @@ function SportsAchievements() {
                           type="button"
                           onClick={() => handleDelete(achievement)}
                           disabled={deleteLoadingId !== null}
-                          className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922525] disabled:cursor-not-allowed disabled:opacity-60"
+                          className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[13px] text-white hover:bg-[#922525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922525] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {deleteLoadingId === achievement.id
                             ? 'Deleting...'

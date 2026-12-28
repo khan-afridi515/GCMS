@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
+import EmptyState from '../../components/EmptyState'
 import {
   addGalleryItemLocally,
   clearGalleryDeleteError,
@@ -209,7 +210,8 @@ function Gallery() {
 
   const handleEdit = (item) => {
     setEditingId(item.id)
-    setForm({ title: item.title, category: item.category })
+    // setForm({ title: item.title, category: item.category })
+    setForm(emptyForm)
     setImageFile(null)
     setFieldErrors({})
     setUpdateValidationError('')
@@ -454,10 +456,7 @@ function Gallery() {
             onRetry={() => dispatch(getGallery())}
           />
         ) : gallery.length === 0 ? (
-          <GalleryFetchStatus
-            type="empty"
-            onRetry={() => dispatch(getGallery())}
-          />
+          <EmptyState />
         ) : (
           <div className="max-w-full overflow-x-auto">
             <table className="w-full min-w-[600px] border-collapse text-left text-[11px]">

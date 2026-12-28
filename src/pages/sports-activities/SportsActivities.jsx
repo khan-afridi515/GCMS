@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
+import EmptyState from '../../components/EmptyState'
 import {
   addActivityLocally,
   clearActivityError,
@@ -199,7 +200,7 @@ function SportsActivities() {
       name: activity.name || '',
       details: activity.details || activity.description || '',
     }
-    setForm(activityForm)
+    setForm(emptyForm)
     setOriginalForm(activityForm)
     setImageFile(null)
     setFieldErrors({})
@@ -406,7 +407,11 @@ function SportsActivities() {
       </section>
 
       <section className="rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
-        <h2 className="mb-[10px] mt-0 text-[14px] font-semibold">All sports activities</h2>
+        {activities.length > 0 && (
+          <h2 className="mb-[10px] mt-0 text-[14px] font-semibold">
+            All sports activities
+          </h2>
+        )}
         {deleteError && (
           <div
             className="mb-3 flex items-center justify-between gap-3 rounded-[6px] border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-900"
@@ -456,7 +461,17 @@ function SportsActivities() {
             </button>
           </div>
         )}
-        <div className="max-w-full overflow-x-auto">
+        {fetchLoading ? (
+          <div
+            className="flex min-h-[205px] items-center justify-center text-sm text-[#59645f]"
+            role="status"
+          >
+            Loading activities...
+          </div>
+        ) : !fetchError && activities.length === 0 ? (
+          <EmptyState />
+        ) : activities.length > 0 ? (
+          <div className="max-w-full overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse text-left text-[11px]">
             <thead>
               <tr className="border-b border-[#eeece7] text-[#4d5b55]">
@@ -467,21 +482,7 @@ function SportsActivities() {
               </tr>
             </thead>
             <tbody>
-              {fetchLoading && (
-                <tr>
-                  <td colSpan={4} className="px-2 py-3 text-[12px] text-[#59645f]">
-                    Loading activities...
-                  </td>
-                </tr>
-              )}
-              {!fetchLoading && !fetchError && activities.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-2 py-3 text-[12px] text-[#59645f]">
-                    No sports activities yet.
-                  </td>
-                </tr>
-              )}
-              {!fetchLoading && activities.map((activity) => (
+              {activities.map((activity) => (
                 <tr
                   key={activity.id}
                   onClick={() => setSelectedActivity(activity)}
@@ -512,7 +513,8 @@ function SportsActivities() {
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+        ) : null}
       </section>
     </main>
   )

@@ -3,6 +3,7 @@ import achievementReducer from '../features/achievement/achievementSlice'
 import activityReducer from '../features/activity/activitySlice'
 import authReducer from '../features/auth/authSlice'
 import departmentReducer from '../features/department/departmentSlice'
+import dashboardReducer from '../features/dashboard/dashboardSlice'
 import facilityReducer from '../features/facility/facilitySlice'
 import facultyReducer from '../features/faculty/facultySlice'
 import galleryReducer from '../features/gallery/gallerySlice'
@@ -16,6 +17,7 @@ const store = configureStore({
     achievement: achievementReducer,
     activity: activityReducer,
     department: departmentReducer,
+    dashboard: dashboardReducer,
     facility: facilityReducer,
     faculty: facultyReducer,
     gallery: galleryReducer,

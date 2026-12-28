@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
+import EmptyState from '../../components/EmptyState'
 import {
   addFacultyLocally,
+  clearDeleteError,
+  clearDeleteSuccess,
+  clearError,
+  clearFetchError,
+  clearSuccess,
   createFaculty,
   deleteFaculty,
   getFaculty,
@@ -271,65 +277,147 @@ function Faculty() {
               </div>
             )}
           </div>
-          <button
-            type="submit"
-            disabled={formLoading}
-            className="mt-[14px] rounded-[5px] bg-[#096142] px-[17px] py-[8px] text-[12px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
-          >
-            {formLoading ? 'Saving...' : editingId === null ? 'Save' : 'Update'}
-          </button>
-          {formError && <p className="mb-0 mt-2 text-[11px] text-red-700" role="alert">{formError}</p>}
+          <div className="mt-[14px] flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={formLoading}
+              className="rounded-[5px] bg-[#096142] px-[17px] py-[8px] text-[12px] font-semibold text-white hover:bg-[#074e36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
+            >
+              {formLoading ? 'Saving...' : editingId === null ? 'Save' : 'Update'}
+            </button>
+            {editingId !== null && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-[5px] border border-[#dedbd4] px-[12px] py-[8px] text-[12px] font-medium text-[#17231f] hover:bg-[#f7f5f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+          {formError && (
+            <div
+              className="mb-0 mt-2 flex items-start justify-between gap-3 text-[11px] text-red-700"
+              role="alert"
+            >
+              <span>{formError}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearError())}
+                aria-label="Dismiss form error"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-red-50"
+              >
+                ×
+              </button>
+            </div>
+          )}
           {updateValidationError && (
-            <p className="mb-0 mt-2 text-[11px] text-red-700" role="alert">
-              {updateValidationError}
-            </p>
+            <div
+              className="mb-0 mt-2 flex items-start justify-between gap-3 text-[11px] text-red-700"
+              role="alert"
+            >
+              <span>{updateValidationError}</span>
+              <button
+                type="button"
+                onClick={() => setUpdateValidationError('')}
+                aria-label="Dismiss validation message"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-red-50"
+              >
+                ×
+              </button>
+            </div>
           )}
           {formSuccess && (
-            <p
-              className="mb-0 mt-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+            <div
+              className="mb-0 mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
               role="status"
             >
-              {formSuccess}
-            </p>
+              <span>{formSuccess}</span>
+              <button
+                type="button"
+                onClick={() => dispatch(clearSuccess())}
+                aria-label="Dismiss success message"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-green-100"
+              >
+                ×
+              </button>
+            </div>
           )}
         </form>
       </section>
 
       <section className="rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
         <div className="mb-[10px] flex items-center justify-between gap-3">
-          <h2 className="m-0 text-[14px] font-semibold">All faculty</h2>
-          <button
-            type="button"
-            onClick={() => dispatch(getFaculty())}
-            disabled={fetchLoading}
-            className="rounded-[5px] border border-[#096142] px-3 py-1.5 text-[11px] font-semibold text-[#096142] disabled:opacity-60"
-          >
-            {fetchLoading ? 'Loading...' : 'Refresh'}
-          </button>
+          {faculty.length > 0 && (
+            <h2 className="m-0 text-[14px] font-semibold">All faculty</h2>
+          )}
+          {faculty.length > 0 && (
+            <button
+              type="button"
+              onClick={() => dispatch(getFaculty())}
+              disabled={fetchLoading}
+              className="rounded-[5px] border border-[#096142] px-3 py-1.5 text-[11px] font-semibold text-[#096142] disabled:opacity-60"
+            >
+              {fetchLoading ? 'Loading...' : 'Refresh'}
+            </button>
+          )}
         </div>
         {fetchLoading && (
           <p className="mb-3 text-sm text-[#59635e]" role="status">Loading faculty...</p>
         )}
         {fetchError && (
-          <p className="mb-3 text-sm text-red-700" role="alert">
-            {fetchError}
-          </p>
+          <div
+            className="mb-3 flex items-start justify-between gap-3 text-sm text-red-700"
+            role="alert"
+          >
+            <span>{fetchError}</span>
+            <button
+              type="button"
+              onClick={() => dispatch(clearFetchError())}
+              aria-label="Dismiss loading error"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-red-50"
+            >
+              ×
+            </button>
+          </div>
         )}
         {deleteError && (
-          <p className="mb-3 text-sm text-red-700" role="alert">{deleteError}</p>
+          <div
+            className="mb-3 flex items-start justify-between gap-3 text-sm text-red-700"
+            role="alert"
+          >
+            <span>{deleteError}</span>
+            <button
+              type="button"
+              onClick={() => dispatch(clearDeleteError())}
+              aria-label="Dismiss delete error"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-red-50"
+            >
+              ×
+            </button>
+          </div>
         )}
         {deleteSuccess && (
-          <p
-            className="mb-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
+          <div
+            className="mb-3 flex items-start justify-between gap-3 rounded-[6px] border border-green-200 bg-green-50 px-3 py-2 text-sm font-semibold text-green-800"
             role="status"
           >
-            {deleteSuccess}
-          </p>
+            <span>{deleteSuccess}</span>
+            <button
+              type="button"
+              onClick={() => dispatch(clearDeleteSuccess())}
+              aria-label="Dismiss delete success message"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none hover:bg-green-100"
+            >
+              ×
+            </button>
+          </div>
         )}
         {!fetchLoading && !fetchError && faculty.length === 0 && (
-          <p className="mb-3 text-sm text-[#59635e]">No faculty records found.</p>
+          <EmptyState />
         )}
-        <div className="overflow-x-auto">
+        {faculty.length > 0 && (
+          <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left text-[11px]">
             <thead>
               <tr className="border-b border-[#eeece7]">
@@ -366,7 +454,7 @@ function Faculty() {
                   <td className="px-2 py-[8px]">{item.jobTitle}</td>
                   <td className="px-2 py-[8px]">{item.department}</td>
                   <td className="px-2 py-[8px]">{item.education}</td>
-                  <td className="px-2 py-[8px]">{item.experience}</td>
+                  <td className="px-2 py-[8px]">{item.experience} Years</td>
                   <td className="px-2 py-[8px]">
                     <div className="flex gap-1">
                       <button
@@ -390,13 +478,14 @@ function Faculty() {
                       >
                         {deleteLoadingId === item.id ? 'Deleting...' : 'Delete'}
                       </button>
-                    </div>
+                      </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        )}
       </section>
     </main>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import DetailsPage from '../../components/DetailsPage'
+import EmptyState from '../../components/EmptyState'
 import {
   addFacilityLocally,
   clearDeleteError,
@@ -234,7 +235,7 @@ function Facilities() {
 
     setEditingId(facility.id)
     setFieldErrors({})
-    setForm(facilityForm)
+    setForm(emptyForm)
     setOriginalForm(facilityForm)
     setUpdateValidationError('')
     dispatch(clearFacilityMessages())
@@ -491,13 +492,10 @@ function Facilities() {
             onRetry={() => dispatch(getFacilities())}
           />
         ) : facilities.length === 0 ? (
-          <FacilitiesFetchStatus
-            type="empty"
-            onRetry={() => dispatch(getFacilities())}
-          />
+          <EmptyState />
         ) : (
           <div className="max-w-full overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-left text-[11px]">
+            <table className="w-full min-w-[600px] border-collapse text-left text-[13px]">
               <thead>
                 <tr className="border-b border-[#eeece7] text-[#4d5b55]">
                   <th scope="col" className="w-[16%] px-2 py-[8px] font-semibold">Title</th>
@@ -531,7 +529,7 @@ function Facilities() {
                           type="button"
                           onClick={() => handleEdit(facility)}
                           disabled={deleteLoadingId !== null}
-                          className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[11px] text-[#096142] hover:bg-[#096142]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142] disabled:cursor-not-allowed disabled:opacity-60"
+                          className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[13px] text-[#096142] hover:bg-[#096142]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           Update
                         </button>
@@ -539,7 +537,7 @@ function Facilities() {
                           type="button"
                           onClick={() => handleDelete(facility)}
                           disabled={deleteLoadingId !== null}
-                          className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922525] disabled:cursor-not-allowed disabled:opacity-60"
+                          className="cursor-pointer rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[13px] text-white hover:bg-[#922525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922525] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {deleteLoadingId === facility.id
                             ? 'Deleting...'
