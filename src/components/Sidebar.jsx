@@ -2,13 +2,13 @@ import { NavLink } from 'react-router-dom'
 
 const menuItems = [
   { label: 'Dashboard', to: '/' },
-  { label: 'Shine Star', to: '/shinestar' },
+  { label: 'Shinning Star', to: '/shinestar' },
   { label: 'Faculty', to: '/faculty' },
   { label: 'Departments', to: '/departments' },
   { label: 'Programs', to: '/programs' },
   { label: 'Sports Activities', to: '/sports-activities' },
   { label: 'Sports Achievements', to: '/sports-achievements' },
-  { label: 'Facilities', to: '/facilities' },
+  { label: 'Sports Facilities', to: '/facilities' },
   { label: 'Training Schedule', to: '/training-schedule' },
   { label: 'Gallery', to: '/gallery' },
 ]
@@ -33,7 +33,7 @@ function Sidebar({ onNavigate }) {
               `block w-full rounded-[6px] px-[8px] py-[7px] text-left text-[14px] max-md:px-[3px] ${
                 isActive
                   ? 'bg-white font-semibold text-[#096142]'
-                  : 'bg-transparent font-normal text-white hover:bg-white/10'
+                  : 'bg-transparent font-medium text-white hover:bg-white/10'
               }`
             }
           >
@@ -45,7 +45,7 @@ function Sidebar({ onNavigate }) {
       <NavLink
         to="/login"
         onClick={handleLogout}
-        className="mt-[14px] block w-full rounded-[6px] px-[8px] py-[7px] text-left text-[14px] text-white hover:bg-white/10 max-md:px-[3px]"
+        className="mt-[14px] block w-full rounded-[6px] px-[8px] py-[7px] text-left text-[14px] font-medium text-white hover:bg-white/10 max-md:px-[3px]"
       >
         Log out
       </NavLink>

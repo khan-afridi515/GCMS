@@ -252,7 +252,7 @@ function SportsAchievements() {
 
   return (
     <main className="min-h-screen flex-1 bg-[#f7f5f0] px-[25px] py-[24px] font-sans text-[#17231f] max-[640px]:px-4 max-[640px]:py-5">
-      <h1 className="mb-[14px] mt-0 text-[24px] font-semibold leading-[1.2]">
+      <h1 className="mb-[14px] mt-0 text-[28px] font-semibold leading-[1.2]">
         Sports Achievements
       </h1>
 

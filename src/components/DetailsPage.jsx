@@ -46,7 +46,7 @@ function DetailsPage({ title, item, onBack, primaryField, listField }) {
         Back to {title}
       </button>
 
-      <h1 className="mb-[14px] mt-0 text-[24px] font-semibold leading-[1.2]">
+      <h1 className="mb-[14px] mt-0 text-[28px] font-semibold leading-[1.2]">
         {title} details
       </h1>
 
@@ -81,11 +81,19 @@ function DetailsPage({ title, item, onBack, primaryField, listField }) {
                 {formatLabel(field)}
               </dt>
               <dd className="m-0 whitespace-pre-wrap break-words text-[14px] leading-6">
-                {field === listField && Array.isArray(value) ? (
-                  <ul className="m-0 list-disc space-y-1 pl-5">
-                    {value.map((entry, index) => (
-                      <li key={`${field}-${index}`}>{formatValue(entry)}</li>
-                    ))}
+                {field === listField ? (
+                  <ul className="m-0 list-none space-y-1 pl-5">
+                    {(Array.isArray(value) ? value : String(value).split(/[,\n]+/))
+                      .map((entry) => (typeof entry === 'string' ? entry.trim() : entry))
+                      .filter((entry) => entry !== '')
+                      .map((entry, index) => (
+                        <li key={`${field}-${index}`} className="flex items-baseline gap-2">
+                          <span aria-hidden="true" className="text-base font-bold leading-none">
+                            •
+                          </span>
+                          <span>{formatValue(entry)}</span>
+                        </li>
+                      ))}
                   </ul>
                 ) : (
                   formatValue(value)

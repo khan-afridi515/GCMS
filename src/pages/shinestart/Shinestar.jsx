@@ -186,7 +186,7 @@ function Shinestar() {
 
   return (
     <main className="min-h-screen flex-1 bg-[#f7f5f0] px-[22px] py-[20px] font-sans text-[#101010] max-[640px]:px-4">
-      <h1 className="mb-[12px] mt-0 text-[24px] font-semibold leading-[1.2]">Shine Star Students</h1>
+      <h1 className="mb-[12px] mt-0 text-[28px] font-semibold leading-[1.2]">Shining Star Student</h1>
 
       <section className="mb-3 rounded-[9px] border border-[#eeece7] bg-white p-4">
         <div className="mb-[12px]">

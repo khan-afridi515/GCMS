@@ -229,7 +229,7 @@ function SportsActivities() {
         type="button"
         disabled={deleteLoadingId !== null}
         onClick={() => handleEdit(activity)}
-        className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[11px] text-[#096142] hover:bg-[#096142]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
+        className="rounded-[5px] border border-[#096142] px-[10px] py-[6px] text-[13px] text-[#096142] hover:bg-[#096142]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#096142]"
       >
         Update
       </button>
@@ -237,7 +237,7 @@ function SportsActivities() {
         type="button"
         disabled={deleteLoadingId !== null}
         onClick={() => handleDelete(activity)}
-        className="rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[11px] text-white hover:bg-[#922525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922525]"
+        className="rounded-[5px] bg-[#b02f2f] px-[10px] py-[6px] text-[13px] text-white hover:bg-[#922525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#922525]"
       >
         {deleteLoadingId === activity.id ? 'Deleting...' : 'Delete'}
       </button>
@@ -257,7 +257,7 @@ function SportsActivities() {
 
   return (
     <main className="min-h-screen flex-1 bg-[#f7f5f0] px-[25px] py-[24px] font-sans text-[#17231f] max-[640px]:px-4 max-[640px]:py-5">
-      <h1 className="mb-[14px] mt-0 text-[24px] font-semibold leading-[1.2]">
+      <h1 className="mb-[14px] mt-0 text-[28px] font-semibold leading-[1.2]">
         Sports Activities
       </h1>
 
@@ -472,7 +472,7 @@ function SportsActivities() {
           <EmptyState />
         ) : activities.length > 0 ? (
           <div className="max-w-full overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse text-left text-[11px]">
+          <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
             <thead>
               <tr className="border-b border-[#eeece7] text-[#4d5b55]">
                 <th scope="col" className="w-[15%] px-2 py-[8px] font-semibold">Image</th>

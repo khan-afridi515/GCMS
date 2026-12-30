@@ -265,7 +265,7 @@ function Facilities() {
 
   return (
     <main className="min-h-screen flex-1 bg-[#f7f5f0] px-[25px] py-[24px] font-sans text-[#17231f] max-[640px]:px-4 max-[640px]:py-5">
-      <h1 className="mb-[14px] mt-0 text-[24px] font-semibold leading-[1.2]">Facilities</h1>
+      <h1 className="mb-[14px] mt-0 text-[28px] font-semibold leading-[1.2]">Sports Facilities</h1>
 
       <section className="mb-[14px] rounded-[9px] border border-[#eeece7] bg-white p-[18px]">
         <h2 className="mb-[14px] mt-0 text-[14px] font-semibold">
@@ -520,9 +520,11 @@ function Facilities() {
                       {truncateDetails(facility.details)}
                     </td>
                     <td className="break-words px-2 py-[9px]">
-                      {Array.isArray(facility.facilities)
-                        ? facility.facilities.join(', ')
-                        : facility.facilities}
+                      {truncateDetails(
+                        Array.isArray(facility.facilities)
+                          ? facility.facilities.join(', ')
+                          : facility.facilities,
+                      )}
                     </td>
                     <td
                       className="px-2 py-[9px]"
