@@ -15,6 +15,7 @@ import {
   updateFacultyLocally,
   updateFaculty as updateFacultyRequest,
 } from '../../features/faculty/facultySlice'
+import { getDepartments } from '../../features/department/departmentSlice'
 
 const emptyForm = {
   name: '',
@@ -29,7 +30,7 @@ const fields = [
   { name: 'name', label: 'Name' },
   { name: 'experience', label: 'Experience' },
   { name: 'education', label: 'Education' },
-  { name: 'jobTitle', label: 'Job title' },
+  { name: 'jobTitle', label: 'Designation' },
   { name: 'department', label: 'Department' },
 ]
 
@@ -55,6 +56,11 @@ function Faculty() {
     updateError,
     updateSuccess,
   } = useSelector((state) => state.faculty)
+  const {
+    items: departments,
+    fetchLoading: departmentsLoading,
+    fetchError: departmentsError,
+  } = useSelector((state) => state.department)
   const imageInputRef = useRef(null)
   const formLoading = editingId === null ? loading : updateLoading
   const formError = editingId === null ? error : updateError
@@ -62,6 +68,7 @@ function Faculty() {
 
   useEffect(() => {
     dispatch(getFaculty())
+    dispatch(getDepartments())
   }, [dispatch])
 
   const resetForm = () => {
@@ -202,11 +209,10 @@ function Faculty() {
             {fields.map(({ name, label }) => (
               <label key={name} className="flex flex-col gap-[5px] text-[13px] font-medium">
                 {label}
-                <input
-                  type="text"
-                  value={form[name]}
-                  onChange={(event) =>
-                    {
+                {name === 'department' ? (
+                  <select
+                    value={form[name]}
+                    onChange={(event) => {
                       setUpdateValidationError('')
                       setForm((currentForm) => ({
                         ...currentForm,
@@ -217,13 +223,53 @@ function Faculty() {
                         delete nextErrors[name]
                         return nextErrors
                       })
-                    }
-                  }
-                  aria-invalid={Boolean(validationErrors[name])}
-                  className="h-[36px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
-                />
+                    }}
+                    aria-invalid={Boolean(validationErrors[name])}
+                    className="h-[36px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
+                  >
+                    <option value="">
+                      {departmentsLoading ? 'Loading departments...' : 'Select department'}
+                    </option>
+                    {departments.map((department) => (
+                      <option key={department.id} value={department.name}>
+                        {department.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={form[name]}
+                    onChange={(event) => {
+                      setUpdateValidationError('')
+                      setForm((currentForm) => ({
+                        ...currentForm,
+                        [name]: event.target.value,
+                      }))
+                      setValidationErrors((currentErrors) => {
+                        const nextErrors = { ...currentErrors }
+                        delete nextErrors[name]
+                        return nextErrors
+                      })
+                    }}
+                    aria-invalid={Boolean(validationErrors[name])}
+                    className="h-[36px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
+                  />
+                )}
                 {validationErrors[name] && (
                   <span className="text-[11px] font-normal text-red-700">{validationErrors[name]}</span>
+                )}
+                {name === 'department' && departmentsError && (
+                  <span className="text-[11px] font-normal text-red-700" role="alert">
+                    {departmentsError}{' '}
+                    <button
+                      type="button"
+                      onClick={() => dispatch(getDepartments())}
+                      className="font-semibold underline"
+                    >
+                      Retry
+                    </button>
+                  </span>
                 )}
               </label>
             ))}
