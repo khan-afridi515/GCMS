@@ -6,7 +6,12 @@ export const loginUser = createAsyncThunk(
   async (credentials, { rejectWithValue }) => {
     try {
       const response = await loginUserRequest(credentials)
+      const role = response?.data?.role
       const token = response?.data?.accessToken
+
+      if (role !== 'admin') {
+        return rejectWithValue('only admin can login')
+      }
 
       if (!token) {
         return rejectWithValue(response?.message || 'Login response did not include an access token.')

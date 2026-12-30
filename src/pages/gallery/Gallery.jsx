@@ -14,7 +14,7 @@ import {
   updateGalleryItemLocally,
 } from '../../features/gallery/gallerySlice'
 
-const emptyForm = { title: '', category: '' }
+const emptyForm = { title: '', category: '', ocasion: '' }
 const categories = ['academic', 'sports', 'campus']
 
 const truncateText = (text, wordLimit = 5) => {
@@ -120,10 +120,14 @@ function Gallery() {
       const galleryData = {}
       const title = form.title.trim()
       const category = form.category.trim()
+      const ocasion = form.ocasion.trim()
 
       if (title && title !== existing?.title) galleryData.title = title
       if (category && category !== existing?.category) {
         galleryData.category = category
+      }
+      if (ocasion && ocasion !== existing?.ocasion) {
+        galleryData.ocasion = ocasion
       }
 
       if (imageFile) galleryData.image = imageFile
@@ -178,6 +182,7 @@ function Gallery() {
     galleryData.append('title', form.title.trim())
     galleryData.append('category', form.category.trim())
     galleryData.append('image', imageFile)
+    galleryData.append('ocasion', form.ocasion.trim())
 
     try {
       const response = await dispatch(createGalleryItem(galleryData)).unwrap()
@@ -199,6 +204,7 @@ function Gallery() {
           id: createdItem?._id || createdItem?.id || Date.now(),
           title: form.title.trim(),
           category: form.category.trim(),
+          ocasion: form.ocasion.trim(),
           imageUrl,
         },
       ))
@@ -362,6 +368,19 @@ function Gallery() {
               )}
             </label>
 
+            <label className="flex flex-col gap-[5px] text-[13px] font-medium">
+              Ocasion
+              <input
+                type="text"
+                value={form.ocasion}
+                onChange={(event) => {
+                  setForm((currentForm) => ({ ...currentForm, ocasion: event.target.value }))
+                  setUpdateValidationError('')
+                }}
+                className="h-[36px] w-full rounded-[6px] border border-[#dedbd4] bg-white px-2 text-[12px] focus:border-[#096142] focus:outline-2 focus:outline-[#096142]/20"
+              />
+            </label>
+
             <label className="flex min-w-0 flex-col gap-[5px] text-[13px] font-medium">
               Image
               <input
@@ -459,12 +478,13 @@ function Gallery() {
           <EmptyState />
         ) : (
           <div className="max-w-full overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-left text-[13px]">
+            <table className="w-full min-w-[700px] border-collapse text-left text-[13px]">
               <thead>
                 <tr className="border-b border-[#eeece7] text-[#4d5b55]">
                   <th scope="col" className="w-[15%] px-2 py-[8px] text-[14px] font-semibold">Image</th>
                   <th scope="col" className="w-[17%] px-2 py-[8px] text-[14px] font-semibold">Title</th>
-                  <th scope="col" className="w-[24%] px-2 py-[8px] text-[14px] font-semibold">Category</th>
+                  <th scope="col" className="w-[18%] px-2 py-[8px] text-[14px] font-semibold">Category</th>
+                  <th scope="col" className="w-[30%] px-2 py-[8px] text-[14px] font-semibold">Ocasion</th>
                   <th scope="col" className="px-2 py-[8px] text-[14px] font-semibold">Actions</th>
                 </tr>
               </thead>
@@ -495,6 +515,7 @@ function Gallery() {
                     </td>
                     <td className="break-words px-2 py-[8px]">{truncateText(item.title)}</td>
                     <td className="break-words px-2 py-[8px]">{truncateText(item.category)}</td>
+                    <td className="break-words px-2 py-[8px]">{truncateText(item.ocasion)}</td>
                     <td
                       className="px-2 py-[8px]"
                       onClick={(event) => event.stopPropagation()}
